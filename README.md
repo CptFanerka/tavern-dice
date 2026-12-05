@@ -29,14 +29,16 @@ Both games have a rules page in the game (the **?** button).
   everyone sees all stakes and agrees — or backs out. The winner takes the whole pot. Coins are paid with
   change (pp / gp / ep / sp / cp). Unlinked tokens bet from their own purse and inventory.
 - **D&D 5e skills.**
-  - *Dice set proficiency* — reroll a die (once per game, twice with expertise).
+  - *Dice set proficiency* — reroll a die: once per game with a dice set check modifier of +3, twice with +6.
+    The ability counts too: proficient but clumsy is still clumsy.
   - *Sleight of Hand* — cheat once per game against the best passive Perception at the table.
     Get caught and everyone knows; the GM chooses the penalty.
   - *Reading the game* — an Intelligence check that gives you hints for the rest of the game.
 - **NPCs that play by themselves**, at the level of a novice, an amateur or a master — or by their dice set
-  proficiency. They "think" for a moment, and you watch their dice tumble before they land.
-- **Clear and quiet.** A small game window with the dice, the score and the last moves; a compact card in
-  the chat; a soft dice sound only for the players of the game; giving up and an early end with all stakes
+  check modifier. They "think" for a moment, and you watch their dice tumble before they land.
+  They may cheat too, once per game when things look bad (world setting).
+- **Clear and quiet.** A game window with the dice and the score, and the whole game next to it, round by round;
+  only a compact scoreboard in the chat; a soft dice sound only for the players of the game; giving up and an early end with all stakes
   returned.
 - **Fair by design.** All dice are rolled and all rules are checked on the GM's client. A player can't fake
   a roll, play someone else's character or move for another seat — not even from the browser console.

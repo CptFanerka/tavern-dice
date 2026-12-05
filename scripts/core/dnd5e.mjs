@@ -3,6 +3,7 @@
  * because system data paths move between versions.
  *
  *   dice set ("dice")       actor.system.tools.dice.value      0 / 0.5 / 1 / 2 (none / half / proficient / expertise)
+ *                           actor.system.tools.dice.total      modifier for a dice set check (ability + proficiency)
  *   Sleight of Hand ("slt") actor.system.skills.slt.total      modifier for the check
  *   Perception ("prc")      actor.system.skills.prc.passive    passive score
  */
@@ -34,6 +35,17 @@ export function passivePerception(actor) {
   const passive = Number(actor?.system?.skills?.prc?.passive);
   if (Number.isFinite(passive)) return passive;
   return 10 + abilityMod(actor, "wis");
+}
+
+/**
+ * Dice set check modifier: the ability chosen for the dice set on the sheet (Wisdom by the 2024 rules)
+ * plus proficiency. A character proficient with dice but with a poor ability is still a poor player.
+ */
+export function diceSetBonus(actor) {
+  const tool = actor?.system?.tools?.dice;
+  if (Number.isFinite(Number(tool?.total))) return Number(tool.total);
+  const ability = tool?.ability || globalThis.CONFIG?.DND5E?.tools?.dice?.ability || "wis";
+  return abilityMod(actor, ability) + Math.floor(proficiencyBonus(actor) * diceProficiency(actor));
 }
 
 /** "Reading the game": Intelligence + dice set proficiency. */

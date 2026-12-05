@@ -106,14 +106,14 @@ so players agree to the bet first; without stakes the GM seats everyone directly
 Seats point at the token itself: an unlinked token (ten bandits from one sidebar entry) is its own seat
 with its own purse and inventory; stakes are taken from it and paid to it, never to the sidebar original.
 
-**Skills (dnd5e).** Dice set proficiency gives rerolls (1, or 2 with expertise); Sleight of Hand lets a
+**Skills (dnd5e).** Dice set proficiency gives rerolls — one at a dice set check modifier of +3, two at +6 (the ability set for the dice set on the sheet counts, Wisdom by default); Sleight of Hand lets a
 player cheat once per game (against the best passive Perception at the table; caught = message / lose the
 turn / lose the game, world setting); Intelligence + dice set proficiency against a DC (world setting)
 gives hints for the rest of the game. Checks are rolled by the GM's client and whispered to the player.
 In Zonk a roll with nothing scoring stays on the table until the player accepts it, so a reroll can save it.
 
-**NPC auto-play levels.** Novice, amateur, master, or "by proficiency" (no dice set — novice,
-proficient — amateur, expertise — master). In 1000 Zonk games the master beats a novice ~79% of the time.
+**NPC auto-play levels.** Novice, amateur, master, or "by skill" from the dice set check modifier
+(up to +2 novice, +3…+5 amateur, +6 and up master). In 1000 Zonk games the master beats a novice ~79% of the time.
 
 Macro alternative: `game.modules.get("tavern-dice").api.openNewGameDialog()`.
 

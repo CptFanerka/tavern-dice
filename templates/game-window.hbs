@@ -2,6 +2,8 @@
   {{#if missing}}
     <p class="td-hint">{{localize "TAVERN.Error.NoGame"}}</p>
   {{else}}
+  <div class="td-layout">
+  <div class="td-main">
     <div class="td-status-row">
       <p class="td-status">{{#if npcMoving}}<i class="fas fa-spinner fa-spin"></i> {{/if}}{{status}}</p>
       <span class="td-status-buttons">
@@ -77,6 +79,7 @@
     {{/if}}
     {{#if preview}}<p class="td-hint">{{preview}}</p>{{/if}}
     {{#if hintText}}<p class="td-hint td-hint--advice"><i class="fas fa-lightbulb"></i> {{hintText}}</p>{{/if}}
+    {{#if analysisFailed}}<p class="td-hint">{{localize "TAVERN.Skill.AnalyzeFailed"}}</p>{{/if}}
 
     {{#if skillBar}}
       <div class="td-skills">
@@ -114,21 +117,31 @@
       </div>
     {{/if}}
 
-    {{#if recent.length}}
-      <section class="td-recent">
-        <div class="td-recent-title">{{localize "TAVERN.Ui.LastMove"}}</div>
-        <ul class="td-lines">
-          {{#each recent}}
-            <li class="td-recent-line td-recent-line--{{tone}}">
-              <span>{{text}}</span>
-              <span class="td-recent-tail">
-                {{#each dice}}<span class="td-die td-die--mini" data-tooltip="{{tooltip}}">{{{icon}}}</span>{{/each}}
-                {{#if after}}<span class="td-recent-after">{{after}}</span>{{/if}}
-              </span>
-            </li>
-          {{/each}}
-        </ul>
-      </section>
-    {{/if}}
+  </div>
+
+  <aside class="td-history">
+    <div class="td-recent-title">{{localize "TAVERN.Card.History"}}</div>
+    <div class="td-history-scroll">
+      {{#each rounds}}
+        <section class="td-history-round">
+          <div class="td-history-round-title">{{label}}</div>
+          <ul class="td-lines">
+            {{#each lines}}
+              <li class="td-recent-line td-recent-line--{{tone}} {{#if isNew}}td-recent-line--new{{/if}}">
+                <span>{{text}}</span>
+                <span class="td-recent-tail">
+                  {{#each dice}}<span class="td-die td-die--mini" data-tooltip="{{tooltip}}">{{{icon}}}</span>{{/each}}
+                  {{#if after}}<span class="td-recent-after">{{after}}</span>{{/if}}
+                </span>
+              </li>
+            {{/each}}
+          </ul>
+        </section>
+      {{else}}
+        <p class="td-hint">{{localize "TAVERN.Ui.HistoryEmpty"}}</p>
+      {{/each}}
+    </div>
+  </aside>
+  </div>
   {{/if}}
 </div>

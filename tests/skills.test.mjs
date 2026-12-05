@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createSession } from "../scripts/core/session.mjs";
 import { createRoller, fairDiceSet } from "../scripts/core/dice.mjs";
 import {
-  initialSkills, rerollsFor, checkSkillUse, applyReroll, applyCheat, applyAnalysis, skillsOf
+  initialSkills, rerollsFor, aiLevelFor, checkSkillUse, applyReroll, applyCheat, applyAnalysis, skillsOf
 } from "../scripts/core/skills.mjs";
 import { zonkGame } from "../scripts/games/zonk/game.mjs";
 import { pokerGame } from "../scripts/games/poker/game.mjs";
@@ -24,10 +24,14 @@ function zonkWithRoll(faces, rerolls = [1, 0]) {
 }
 
 test("rerolls come from dice set proficiency", () => {
-  assert.equal(rerollsFor(0), 0);
-  assert.equal(rerollsFor(0.5), 1);
-  assert.equal(rerollsFor(1), 1);
-  assert.equal(rerollsFor(2), 2);
+  assert.equal(rerollsFor({ proficiency: 0, bonus: 8 }), 0);   // no dice set: no rerolls, however wise
+  assert.equal(rerollsFor({ proficiency: 1, bonus: 1 }), 0);   // proficient, but the ability drags it down
+  assert.equal(rerollsFor({ proficiency: 0.5, bonus: 3 }), 1);
+  assert.equal(rerollsFor({ proficiency: 1, bonus: 5 }), 1);
+  assert.equal(rerollsFor({ proficiency: 2, bonus: 6 }), 2);
+  assert.equal(aiLevelFor(-1), "novice");
+  assert.equal(aiLevelFor(3), "average");
+  assert.equal(aiLevelFor(7), "expert");
 });
 
 test("a reroll can save a zonk, and is used up", () => {

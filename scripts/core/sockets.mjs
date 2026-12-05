@@ -17,11 +17,11 @@ import { getGame } from "./registry.mjs";
 import { createRoller, fairDiceSet } from "./dice.mjs";
 import {
   createSession, applySessionAction, forfeitSeat, autoStep, announceAutoMove, announcePlayerAutoMove, cancelSession,
-  LOG_LIMIT, LAST_EVENTS_LIMIT, AI_LEVELS, autoSeatToMove, movePreview
+  pushLog, AI_LEVELS, autoSeatToMove, movePreview
 } from "./session.mjs";
-import { diceProficiency, sleightOfHandBonus, passivePerception, analysisBonus } from "./dnd5e.mjs";
+import { diceProficiency, diceSetBonus, sleightOfHandBonus, passivePerception, analysisBonus } from "./dnd5e.mjs";
 import {
-  initialSkills, rerollsFor, skillsOf, checkSkillUse, applyReroll, applyCheat, applyAnalysis
+  initialSkills, rerollsFor, aiLevelFor, skillsOf, supportsDiceSkills, checkSkillUse, applyReroll, applyCheat, applyAnalysis
 } from "./skills.mjs";
 import { normalizeStake } from "./stakes.mjs";
 import { collectStakes, settlePot, checkStake } from "./escrow.mjs";
@@ -189,8 +189,11 @@ async function startSession(gameDef, seats, chosenOptions, startedBy, pot = null
     diceSets,
     options: applyOptionChoices(gameDef, getOptions(gameDef.id), chosenOptions),
     pot,
-    // Dice set proficiency gives rerolls for this game (1, or 2 with expertise).
-    skills: initialSkills(seats.map(seat => rerollsFor(diceProficiency(resolveActor(seat.actorId)))))
+    // Dice set proficiency gives rerolls for this game; how many depends on the dice set check modifier.
+    skills: initialSkills(seats.map(seat => {
+      const actor = resolveActor(seat.actorId);
+      return rerollsFor({ proficiency: diceProficiency(actor), bonus: diceSetBonus(actor) });
+    }))
   }, createRoller(diceSets), { autoPlay: false });
   session.startedBy = startedBy; // the starter's client opens the game window
   return createSessionMessage(session);
@@ -309,25 +312,52 @@ async function handleSkill(request, user) {
 
   if (skill === "analyze") {
     const dc = game.settings.get(MODULE_ID, "analysisDC");
-    const total = await rollCheck(actor, analysisBonus(actor), game.i18n.format("TAVERN.Skill.AnalyzeFlavor", { dc }), whisper);
-    await commit(message, applyAnalysis(session, { seat, success: total >= dc }));
+    const success = await rollCheck(actor, analysisBonus(actor), dc, game.i18n.format("TAVERN.Skill.AnalyzeFlavor", { dc }), whisper);
+    await commit(message, applyAnalysis(session, { seat, success }));
     return;
   }
 
-  // Cheating: Sleight of Hand against the sharpest eyes at the table.
+  await performCheat(message, session, gameDef, { seat, slot, face, who, whisper });
+  await runAutoChain(message);
+}
+
+/**
+ * Cheating: Sleight of Hand against the sharpest eyes at the table. Success turns the die quietly;
+ * failure is seen by everyone and punished as the world setting says.
+ */
+async function performCheat(message, session, gameDef, { seat, slot, face, who, whisper }) {
+  const actor = resolveActor(session.seats[seat].actorId);
   const watchers = session.seats
     .filter((other, i) => i !== seat && !other.forfeited)
     .map(other => resolveActor(other.actorId));
   const dc = Math.max(10, ...watchers.map(passivePerception));
-  const total = await rollCheck(actor, sleightOfHandBonus(actor), game.i18n.format("TAVERN.Skill.CheatFlavor", { dc }), whisper);
-  const success = total >= dc;
+  const success = await rollCheck(actor, sleightOfHandBonus(actor), dc, game.i18n.format("TAVERN.Skill.CheatFlavor", { dc }), whisper);
   const penalty = game.settings.get(MODULE_ID, "cheatPenalty");
   let next = applyCheat(session, gameDef, { seat, slot, face, success, penalty });
   if (!success && penalty === "game") {
     next = forfeitSeat(next, gameDef, { user: who, seat }, createRoller(session.diceSets), { autoPlay: false });
   }
   await commit(message, next);
-  await runAutoChain(message);
+}
+
+/** How often an auto-play NPC takes a chance to cheat (world setting). */
+const NPC_CHEAT_CHANCE = { never: 0, sometimes: 0.5, always: 1 };
+
+/**
+ * The skill an auto-play NPC uses now, or null. The game lists what it would like (`npcSkill`),
+ * best first; the NPC takes the first one it still has. Cheating also depends on the world setting.
+ */
+function pickNpcSkill(session, gameDef, seat) {
+  const wishes = [gameDef.npcSkill?.(session.state, seat) ?? []].flat();
+  const skills = skillsOf(session, seat);
+  for (const wish of wishes) {
+    if (wish.skill === "reroll" && skills.rerolls > 0) return wish;
+    if (wish.skill === "cheat" && !skills.cheatUsed && supportsDiceSkills(gameDef)) {
+      const chance = NPC_CHEAT_CHANCE[game.settings.get(MODULE_ID, "npcCheating")] ?? 0;
+      if (Math.random() < chance) return wish;
+    }
+  }
+  return null;
 }
 
 /** Reroll one die with a skill: it tumbles for the roll animation, then lands. */
@@ -338,17 +368,19 @@ async function rerollWithTumble(message, session, gameDef, seat, slot) {
   await commit(message, applyReroll(session, gameDef, { seat, slot, face }));
 }
 
-/** Roll d20 + bonus for a character, whispered to `whisper`. Returns the total. */
-async function rollCheck(actor, bonus, flavor, whisper) {
+/** Roll d20 + bonus against a DC, whispered to `whisper` with the outcome. Returns true on success. */
+async function rollCheck(actor, bonus, dc, flavor, whisper) {
   const roll = await new Roll("1d20 + @bonus", { bonus }).evaluate();
+  const success = roll.total >= dc;
+  const outcome = game.i18n.localize(success ? "TAVERN.Skill.Success" : "TAVERN.Skill.Failure");
   await ChatMessage.implementation.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    flavor,
+    flavor: `${flavor} — ${outcome}`,
     content: String(roll.total),
     rolls: [roll],
     whisper
   });
-  return roll.total;
+  return success;
 }
 
 /** The GM ends a running game: no winner, stakes go back. */
@@ -370,8 +402,7 @@ async function commit(message, session) {
   const settled = structuredClone(session);
   settled.pot = pot;
   const events = pot.payouts.map(payout => payoutEvent(pot.settled, payout));
-  settled.log = [...settled.log, ...events].slice(-LOG_LIMIT);
-  settled.lastEvents = [...(settled.lastEvents ?? []), ...events].slice(-LAST_EVENTS_LIMIT);
+  pushLog(settled, events);
   await saveSession(message, settled);
 }
 
@@ -388,6 +419,7 @@ async function handleCancel(request, user) {
  * Runs inside the request queue, so nothing else changes the game meanwhile.
  */
 async function runAutoChain(message, { firstMove = false } = {}) {
+  let skillTried = null; // session version for which the NPC already thought about skills
   for (let step = 0; step < AUTO_CHAIN_LIMIT; step++) {
     const current = game.messages.get(message.id);
     const session = getSession(current);
@@ -395,12 +427,15 @@ async function runAutoChain(message, { firstMove = false } = {}) {
     const gameDef = getGame(session.gameId);
     const npcSeat = autoSeatToMove(session);
     if (npcSeat === null) return;
-    // An NPC with dice set proficiency tries a reroll when the game says it is worth it (a zonk).
-    const npcSkill = gameDef.npcSkill?.(session.state, npcSeat);
-    if (npcSkill?.skill === "reroll" && skillsOf(session, npcSeat).rerolls > 0) {
+    // Skills when the game says they are worth it: a dice set reroll on a zonk, or a cheat.
+    // A chance not taken is not offered again for the same throw (the game moves on first).
+    const npcSkill = skillTried === session.version ? null : pickNpcSkill(session, gameDef, npcSeat);
+    skillTried = session.version;
+    if (npcSkill) {
       if (firstMove && step === 0) await wait(WINDOW_OPEN_GRACE);
       await wait(game.settings.get(MODULE_ID, "autoMoveDelay"));
-      await rerollWithTumble(current, session, gameDef, npcSeat, npcSkill.slot);
+      if (npcSkill.skill === "reroll") await rerollWithTumble(current, session, gameDef, npcSeat, npcSkill.slot);
+      else await performCheat(current, session, gameDef, { ...npcSkill, seat: npcSeat, ...npcCheatWitnesses() });
       continue;
     }
     const announced = announceAutoMove(session, gameDef);
@@ -413,6 +448,12 @@ async function runAutoChain(message, { firstMove = false } = {}) {
     if (!next) return;
     await commit(current, next);
   }
+}
+
+/** An NPC's cheat is checked in the GM's name; only the GMs see the roll. */
+function npcCheatWitnesses() {
+  const gm = game.user;
+  return { who: { id: gm.id, isGM: true }, whisper: game.users.filter(u => u.isGM).map(u => u.id) };
 }
 
 function wait(ms) {
@@ -447,8 +488,7 @@ function actorFacts(ref, scene) {
  */
 function resolveAiLevel(requested, actor) {
   if (AI_LEVELS.includes(requested)) return requested;
-  const proficiency = diceProficiency(actor);
-  return proficiency >= 2 ? "expert" : proficiency > 0 ? "average" : "novice";
+  return aiLevelFor(diceSetBonus(actor));
 }
 
 function playerOwnerId(actor) {

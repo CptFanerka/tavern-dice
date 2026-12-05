@@ -113,6 +113,28 @@ export const pokerGame = {
     return { state: next, events };
   },
 
+  /**
+   * What an auto-play NPC would like to do with skills now. Before its reroll, when its hand loses
+   * to someone at the table: cheat by turning the one die that improves the hand the most.
+   */
+  npcSkill(state, seat) {
+    if (state.current !== seat || state.phase !== "reroll") return [];
+    const dice = state.players[seat].dice;
+    const mine = evaluateHand(dice);
+    const losing = state.players.some((p, i) => i !== seat && !p.out && p.dice.every(face => face !== null)
+      && compareHands(evaluateHand(p.dice), mine) > 0);
+    if (!losing) return [];
+    let best = null;
+    for (const slot of ALL_SLOTS) {
+      for (let face = 1; face <= 6; face++) {
+        if (face === dice[slot]) continue;
+        const hand = evaluateHand(dice.map((f, i) => (i === slot ? face : f)));
+        if (compareHands(hand, best?.hand ?? mine) > 0) best = { slot, face, hand };
+      }
+    }
+    return best ? [{ skill: "cheat", slot: best.slot, face: best.face }] : [];
+  },
+
   /** A skill changed a die. */
   setDieFace(state, seat, slot, face) {
     if (!pokerGame.tweakableSlots(state, seat).includes(slot)) throw new RuleError("TAVERN.Error.ActionNotAllowed");
@@ -123,6 +145,11 @@ export const pokerGame = {
 
   getResult(state) {
     return state.phase === "over" ? { winners: state.winners } : null;
+  },
+
+  /** Round number for the history panel (the starter changes every round, so the core can't guess it). */
+  round(state) {
+    return state.round;
   },
 
   /** A player leaves the game. The round goes on without them; the last one left wins. */

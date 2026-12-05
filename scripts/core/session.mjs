@@ -8,7 +8,8 @@
  *                                                userId null = controlled by the GM; auto = NPC plays by itself
  *   diceSets: [[die, ...], ...],                 dice of every seat (loaded dice end up here)
  *   state,                                       the game's own state
- *   log: [{ key, data }, ...],                   last events, newest last
+ *   log: [{ key, data, round }, ...],            events of the game, newest last; round = 1, 2, ...
+ *   round,                                       current round (see advanceRound)
  *   lastEvents: [{ key, data }, ...],            events of the latest request only
  *   version,                                     +1 on every change; a request for an older version is rejected
  *   status: "active" | "finished" | "cancelled",
@@ -20,7 +21,8 @@
 import { RuleError } from "./errors.mjs";
 import { emptyPot } from "./stakes.mjs";
 
-export const LOG_LIMIT = 30;
+// The whole game is kept for the history panel: a long game is a few hundred short events.
+export const LOG_LIMIT = 500;
 
 /** How well an NPC with auto-play plays: "novice" (amateurish), "average", "expert" (the advisor). */
 export const AI_LEVELS = Object.freeze(["novice", "average", "expert"]);
@@ -55,6 +57,7 @@ export function createSession(game, { gameId, seats, diceSets, options, pot = nu
     diceSets,
     state: game.createState({ playerCount: seats.length, options }),
     log: [],
+    round: 1,
     lastEvents: [],   // what the latest request did (incl. NPC auto-moves) — shown as "Last move" in the window
     pendingAuto: null, // { seat, action }: the NPC move about to happen (shown while the NPC "thinks")
     pot: pot ?? emptyPot(seats.length), // stakes in the bank, see core/stakes.mjs
@@ -121,9 +124,11 @@ export function forfeitSeat(session, game, { user, seat }, roll, { autoPlay = tr
   pushLog(next, [{ key: "TAVERN.Event.Forfeit", data: { player: seat } }]);
 
   if (typeof game.forfeit === "function") {
+    const before = next.state.current;
     const { state, events } = game.forfeit(next.state, seat);
     next.state = state;
     pushLog(next, events);
+    advanceRound(next, game, before);
   }
   const result = typeof game.forfeit === "function"
     ? game.getResult(next.state)
@@ -234,19 +239,41 @@ export function runAutoSeats(session, game, roll) {
 }
 
 function applyMove(session, game, seat, action, roll) {
+  const before = session.state.current;
   const { state, events } = game.applyAction(session.state, seat, action, roll);
   session.state = state;
   pushLog(session, events);
+  afterStateChange(session, game, before);
+}
 
-  const result = game.getResult(state);
+/** The game state changed (a move, a skill, a penalty): has the game ended, has a new round begun? */
+export function afterStateChange(session, game, currentBefore) {
+  const result = game.getResult(session.state);
   if (result) {
     session.status = "finished";
     session.winners = result.winners;
   }
+  advanceRound(session, game, currentBefore);
 }
 
-function pushLog(session, events) {
-  session.log.push(...events);
-  if (session.log.length > LOG_LIMIT) session.log.splice(0, session.log.length - LOG_LIMIT);
-  session.lastEvents = [...(session.lastEvents ?? []), ...events].slice(-LAST_EVENTS_LIMIT);
+/**
+ * Rounds for the history panel. A game may say which round it is (`game.round(state)`, e.g. poker
+ * counts its own rounds); otherwise a new round starts when the turn goes back to an earlier seat
+ * (everyone has had a turn).
+ */
+function advanceRound(session, game, currentBefore) {
+  const own = typeof game.round === "function" ? game.round(session.state) : null;
+  if (Number.isInteger(own)) {
+    session.round = own;
+    return;
+  }
+  if (session.status === "active" && session.state.current < currentBefore) session.round = (session.round ?? 1) + 1;
+}
+
+/** Add events to the history (tagged with the current round) and to "what just happened". */
+export function pushLog(session, events) {
+  const round = session.round ?? 1;
+  const tagged = events.map(event => ({ ...event, round }));
+  session.log = [...(session.log ?? []), ...tagged].slice(-LOG_LIMIT);
+  session.lastEvents = [...(session.lastEvents ?? []), ...tagged].slice(-LAST_EVENTS_LIMIT);
 }

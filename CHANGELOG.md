@@ -1,10 +1,19 @@
 # Changelog
 
-## 0.12.2
+## 0.13.0
 
+- **History by rounds** in a column of the game window (the window is wider; the column is split off by a line).
+  The newest move is highlighted. The chat card is just the scoreboard now, plus how the game ended.
+- **NPCs cheat** — auto-play NPCs may cheat once per game when things look bad: on a zonk (a die becomes a 1),
+  or in poker when their hand loses. Same Sleight of Hand check, rolled for the GM only. World setting:
+  never / sometimes (default) / whenever they can.
+- Fixed: getting caught in the deciding poker hand now ends the game properly.
 - The "Play dice" button no longer opens the dialog twice.
 - New game dialog: AI levels are named by level ("Novice", "Master") under an "Auto-play" group,
   so the chosen level is visible in the narrow field; the AI hint is one short line instead of a tooltip.
+- Skills follow the dice set check modifier (ability + proficiency), not proficiency alone: it sets the number of
+  rerolls (+3 — one, +6 — two) and the "by skill" AI level. Proficient with dice but unwise is still a weak player.
+- Skill checks say "success" or "failure" in the whispered roll; a failed analysis says so in the game window.
 - Analysis hints mark dice with a green inner ring, so a hinted die still shows the selection outline.
 
 ## 0.12.1 — first public release

@@ -15,7 +15,7 @@ import { escapeHtml } from "./html.mjs";
 import { potGold, potIsEmpty } from "./stakes.mjs";
 import { recapLine, recapListHtml, seatScore } from "../ui/recap.mjs";
 
-const LOG_LINES_ON_CARD = 8;
+const ENDING_EVENTS = /^TAVERN\.(Event\.(Win|Forfeit|Cancelled)|Bet\.Event\.)/u;
 
 export function getSession(message) {
   return message?.getFlag(MODULE_ID, "session") ?? null;
@@ -72,8 +72,8 @@ function potLine(pot) {
 }
 
 /**
- * Compact card: scoreboard, whose turn / who won, the latest move as dice,
- * the rest of the game folded under "History".
+ * Compact card: scoreboard, whose turn / who won and, once the game is over, how it ended
+ * (winner, payout). The moves themselves are in the game window's history, not in the chat.
  */
 function renderCard(session) {
   const names = session.seats.map(seat => seat.name);
@@ -97,8 +97,10 @@ function renderCard(session) {
     return `<li class="${classes}"><span>${icon} ${escapeHtml(seat.name)}</span><span>${escapeHtml(seatScore(gameUi, session.state, i))}</span></li>`;
   }).join("");
 
-  const last = (session.lastEvents ?? []).map(event => recapLine(event, gameUi, names));
-  const history = session.log.map(event => recapLine(event, gameUi, names));
+  // How the game ended: the last request's win / give-up / payout lines, not the dice.
+  const ending = active ? [] : (session.lastEvents ?? [])
+    .filter(event => ENDING_EVENTS.test(event.key))
+    .map(event => recapLine(event, gameUi, names));
 
   return `
     <div class="tavern-dice tavern-dice-card">
@@ -106,12 +108,7 @@ function renderCard(session) {
       <ul class="td-lines td-card-scores">${scores}</ul>
       ${potLine(session.pot)}
       ${active ? "" : `<p class="td-status">${t({ key: session.status === "cancelled" ? "TAVERN.Card.Cancelled" : "TAVERN.Card.Finished" })}</p>`}
-      ${last.length ? `<div class="td-recent">${recapListHtml(last.slice(-4))}</div>` : ""}
-      ${history.length > last.length ? `
-        <details class="td-card-history">
-          <summary>${escapeHtml(game.i18n.localize("TAVERN.Card.History"))}</summary>
-          ${recapListHtml(history)}
-        </details>` : ""}
+      ${ending.length ? `<div class="td-recent">${recapListHtml(ending)}</div>` : ""}
       <button type="button" data-tavern-open>${escapeHtml(game.i18n.localize("TAVERN.Ui.Open"))}</button>
     </div>`;
 }

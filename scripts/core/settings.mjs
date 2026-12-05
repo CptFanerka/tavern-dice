@@ -60,6 +60,21 @@ export function registerSettings() {
     default: "turn"
   });
 
+  // NPCs with auto-play may cheat too (once per game, when things look bad for them).
+  game.settings.register(MODULE_ID, "npcCheating", {
+    name: "TAVERN.Settings.NpcCheating.Name",
+    hint: "TAVERN.Settings.NpcCheating.Hint",
+    scope: "world",
+    config: true,
+    type: String,
+    choices: {
+      never: "TAVERN.Settings.NpcCheating.Never",
+      sometimes: "TAVERN.Settings.NpcCheating.Sometimes",
+      always: "TAVERN.Settings.NpcCheating.Always"
+    },
+    default: "sometimes"
+  });
+
   game.settings.register(MODULE_ID, "analysisDC", {
     name: "TAVERN.Settings.AnalysisDC.Name",
     hint: "TAVERN.Settings.AnalysisDC.Hint",

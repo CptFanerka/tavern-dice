@@ -33,6 +33,13 @@
         "Turn": "Loses the turn (Zonk) / the hand (poker)",
         "Game": "Loses the game (the stake goes to the winner)"
       },
+      "NpcCheating": {
+        "Name": "NPC cheating",
+        "Hint": "Auto-play NPCs may cheat once per game when things look bad for them. Same check: Sleight of Hand against passive Perception; only the GM sees the roll.",
+        "Never": "Never",
+        "Sometimes": "Sometimes",
+        "Always": "Whenever they can"
+      },
       "AnalysisDC": {
         "Name": "Reading the game: DC",
         "Hint": "Difficulty of the Intelligence check that gives hints for a game."
@@ -104,7 +111,7 @@
         "Bank": "{player} banks",
         "Zonk": "Zonk! {player}"
       },
-      "Rules": "<h3>Goal</h3><p>Be the first to reach the target score (chosen when the game starts).</p>\n<h3>A turn</h3><ol>\n<li>Roll six dice.</li>\n<li>Set aside at least one scoring combination from this roll. Every die you set aside must score.</li>\n<li>Then choose: <b>roll</b> the remaining dice and risk it for more, or <b>bank</b> this turn's points and pass the turn.</li>\n</ol>\n<p><b>Zonk:</b> if a roll has no scoring combination, all points of this turn are lost and the turn passes.</p>\n<p><b>Hot dice:</b> if all six dice are set aside, roll all six again — the turn's points are kept.</p>\n<p>If a roll has nothing scoring, the dice stay on the table: you may use a skill, or press \"Zonk — pass the turn\".</p>\n<h3>Combinations</h3>\n<table>\n<tr><td>Single 1</td><td>100</td></tr>\n<tr><td>Single 5</td><td>50</td></tr>\n<tr><td>Three 1s</td><td>1000</td></tr>\n<tr><td>Three of a kind (2–6)</td><td>face × 100</td></tr>\n<tr><td>Four, five, six of a kind</td><td>each extra die doubles the three of a kind</td></tr>\n<tr><td>1-2-3-4-5</td><td>500</td></tr>\n<tr><td>2-3-4-5-6</td><td>750</td></tr>\n<tr><td>1-2-3-4-5-6</td><td>1500</td></tr>\n</table>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — dice set proficiency: reroll one selected die of your roll (once per game, twice with expertise).</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n</ul>"
+      "Rules": "<h3>Goal</h3><p>Be the first to reach the target score (chosen when the game starts).</p>\n<h3>A turn</h3><ol>\n<li>Roll six dice.</li>\n<li>Set aside at least one scoring combination from this roll. Every die you set aside must score.</li>\n<li>Then choose: <b>roll</b> the remaining dice and risk it for more, or <b>bank</b> this turn's points and pass the turn.</li>\n</ol>\n<p><b>Zonk:</b> if a roll has no scoring combination, all points of this turn are lost and the turn passes.</p>\n<p><b>Hot dice:</b> if all six dice are set aside, roll all six again — the turn's points are kept.</p>\n<p>If a roll has nothing scoring, the dice stay on the table: you may use a skill, or press \"Zonk — pass the turn\".</p>\n<h3>Combinations</h3>\n<table>\n<tr><td>Single 1</td><td>100</td></tr>\n<tr><td>Single 5</td><td>50</td></tr>\n<tr><td>Three 1s</td><td>1000</td></tr>\n<tr><td>Three of a kind (2–6)</td><td>face × 100</td></tr>\n<tr><td>Four, five, six of a kind</td><td>each extra die doubles the three of a kind</td></tr>\n<tr><td>1-2-3-4-5</td><td>500</td></tr>\n<tr><td>2-3-4-5-6</td><td>750</td></tr>\n<tr><td>1-2-3-4-5-6</td><td>1500</td></tr>\n</table>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — needs dice set proficiency: reroll one selected die of your roll. How many times per game depends on the dice set check modifier (the ability on the character sheet + proficiency): +3 — once, +6 — twice.</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n<li><b>NPCs</b> with auto-play may cheat too (world setting).</li></ul>"
     },
     "Poker": {
       "Title": "Dice Poker",
@@ -151,7 +158,7 @@
         "Stand": "{player} stands",
         "RoundWin": "Round {round} goes to {player}"
       },
-      "Rules": "<h3>Goal</h3><p>Be the first to win the chosen number of rounds.</p>\n<h3>A round</h3><ol>\n<li>Everyone in turn rolls five dice.</li>\n<li>Then everyone may reroll any of their dice once — or stand.</li>\n<li>The strongest hand wins the round. A tie gives nobody a point.</li>\n</ol>\n<p>Who starts the round goes around the table.</p>\n<h3>Hands (weakest to strongest)</h3>\n<table>\n<tr><td>Nothing</td><td>no pair, no straight</td></tr>\n<tr><td>Pair</td><td>two of a kind</td></tr>\n<tr><td>Two pairs</td><td>two different pairs</td></tr>\n<tr><td>Three of a kind</td><td>three of a kind</td></tr>\n<tr><td>Small straight</td><td>1-2-3-4-5</td></tr>\n<tr><td>Big straight</td><td>2-3-4-5-6</td></tr>\n<tr><td>Full house</td><td>three of a kind and a pair</td></tr>\n<tr><td>Four of a kind</td><td>four of a kind</td></tr>\n<tr><td>Five of a kind</td><td>five of a kind</td></tr>\n</table>\n<p>Equal hands are compared by the dice of the hand (higher wins), then by the other dice from high to low.</p>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — dice set proficiency: reroll one selected die of your roll (once per game, twice with expertise).</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n</ul>"
+      "Rules": "<h3>Goal</h3><p>Be the first to win the chosen number of rounds.</p>\n<h3>A round</h3><ol>\n<li>Everyone in turn rolls five dice.</li>\n<li>Then everyone may reroll any of their dice once — or stand.</li>\n<li>The strongest hand wins the round. A tie gives nobody a point.</li>\n</ol>\n<p>Who starts the round goes around the table.</p>\n<h3>Hands (weakest to strongest)</h3>\n<table>\n<tr><td>Nothing</td><td>no pair, no straight</td></tr>\n<tr><td>Pair</td><td>two of a kind</td></tr>\n<tr><td>Two pairs</td><td>two different pairs</td></tr>\n<tr><td>Three of a kind</td><td>three of a kind</td></tr>\n<tr><td>Small straight</td><td>1-2-3-4-5</td></tr>\n<tr><td>Big straight</td><td>2-3-4-5-6</td></tr>\n<tr><td>Full house</td><td>three of a kind and a pair</td></tr>\n<tr><td>Four of a kind</td><td>four of a kind</td></tr>\n<tr><td>Five of a kind</td><td>five of a kind</td></tr>\n</table>\n<p>Equal hands are compared by the dice of the hand (higher wins), then by the other dice from high to low.</p>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — needs dice set proficiency: reroll one selected die of your roll. How many times per game depends on the dice set check modifier (the ability on the character sheet + proficiency): +3 — once, +6 — twice.</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n<li><b>NPCs</b> with auto-play may cheat too (world setting).</li></ul>"
     },
     "Card": {
       "Finished": "The game is over.",
@@ -179,7 +186,7 @@
         "NothingFound": "Nothing found",
         "Twice": "{name} is already at the table. A character can take only one seat.",
         "PlayManual": "By hand (GM)",
-        "PlayHint": "\"By proficiency\": novice without a dice set, amateur if proficient, master with expertise."
+        "PlayHint": "\"By skill\": from the dice set check modifier — up to +2 novice, +3…+5 amateur, +6 and up master."
       },
       "Kept": "Set aside",
       "Forfeit": {
@@ -199,7 +206,6 @@
         "Hint": "You can challenge other players' characters and anyone whose token you see on this scene. They have to accept first.",
         "TokensHint": "Tip: select your token and target opponents (T) before opening — they fill in by themselves."
       },
-      "LastMove": "Last move",
       "NpcMoving": "{player} is moving…",
       "Rules": "Rules",
       "NoRules": "This game has no rules page.",
@@ -208,7 +214,9 @@
         "Button": "End the game and return the stakes",
         "Title": "End the game?",
         "Question": "The game ends now with no winner. Everyone gets back what they bet."
-      }
+      },
+      "Round": "Round {round}",
+      "HistoryEmpty": "No moves yet."
     },
     "Invite": {
       "Title": "Challenge: {game}",
@@ -281,7 +289,7 @@
       "DeclinedBy": "{name} refused the stakes. Nothing was taken."
     },
     "Ai": {
-      "Proficiency": "By proficiency",
+      "Proficiency": "By skill",
       "Novice": "Novice",
       "Average": "Amateur",
       "Expert": "Master",
@@ -291,11 +299,12 @@
     },
     "Skill": {
       "Reroll": "Reroll",
-      "RerollHint": "Dice set proficiency: reroll the one selected die.",
+      "RerollHint": "Needs dice set proficiency: reroll the one selected die. +3 to dice set checks — once, +6 — twice.",
       "Cheat": "Cheat",
       "CheatHint": "Sleight of Hand against the best passive Perception at the table: turn the selected die to any face. Once per game.",
       "Analyze": "Read the game",
       "AnalyzeHint": "Intelligence + dice set proficiency: on success you get hints for the rest of the game. Once per game.",
+      "AnalyzeFailed": "Reading the game failed: this game makes no sense to you, so no hints.",
       "CheatTitle": "Cheat",
       "CheatQuestion": "Turn the selected die to:",
       "AnalyzeFlavor": "Reading the game (DC {dc})",
@@ -315,7 +324,9 @@
         "Used": "Already used in this game.",
         "PickDie": "Select exactly one die of your roll first.",
         "NoRerolls": "No rerolls left."
-      }
+      },
+      "Success": "success",
+      "Failure": "failure"
     }
   }
 }

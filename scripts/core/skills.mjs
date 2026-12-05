@@ -19,7 +19,7 @@
  * session.skills = [{ rerolls, cheatUsed, analyzed }]  analyzed: null (not tried) | true | false
  */
 import { RuleError } from "./errors.mjs";
-import { canControlSeat } from "./session.mjs";
+import { canControlSeat, pushLog, afterStateChange } from "./session.mjs";
 
 export const CHEAT_PENALTIES = Object.freeze(["message", "turn", "game"]);
 
@@ -27,10 +27,23 @@ export function initialSkills(rerollsPerSeat) {
   return rerollsPerSeat.map(rerolls => ({ rerolls, cheatUsed: false, analyzed: null }));
 }
 
-/** Rerolls a character gets for a game from their dice set proficiency (0, 0.5, 1, 2). */
-export function rerollsFor(proficiency) {
-  if (proficiency >= 2) return 2;
-  return proficiency > 0 ? 1 : 0;
+/**
+ * How good a character is at dice: their dice set check modifier. Proficiency alone is not enough —
+ * the ability behind the check counts too.
+ */
+export const SKILL_STEPS = { amateur: 3, master: 6 };
+
+/** Rerolls for a game: only with dice set proficiency, and as many as the check modifier allows. */
+export function rerollsFor({ proficiency, bonus }) {
+  if (!(proficiency > 0)) return 0;
+  if (bonus >= SKILL_STEPS.master) return 2;
+  return bonus >= SKILL_STEPS.amateur ? 1 : 0;
+}
+
+/** AI level "by skill": from the dice set check modifier. */
+export function aiLevelFor(bonus) {
+  if (bonus >= SKILL_STEPS.master) return "expert";
+  return bonus >= SKILL_STEPS.amateur ? "average" : "novice";
 }
 
 export function skillsOf(session, seat) {
@@ -94,9 +107,11 @@ export function applyCheat(session, game, { seat, slot, face, success, penalty }
   }
   pushEvents(next, [{ key: "TAVERN.Skill.Event.Caught", data: { player: seat } }]);
   if (penalty === "turn" && typeof game.penalize === "function") {
+    const before = next.state.current;
     const { state, events } = game.penalize(next.state, seat);
     next.state = state;
     pushEvents(next, events);
+    afterStateChange(next, game, before); // losing the hand can end the round, or the game
   }
   return next;
 }
@@ -120,8 +135,7 @@ function startStep(session) {
 }
 
 function pushEvents(session, events) {
-  session.log = [...session.log, ...events].slice(-30);
-  session.lastEvents = [...(session.lastEvents ?? []), ...events].slice(-30);
+  pushLog(session, events);
 }
 
 function currentFace(game, state, seat, slot) {

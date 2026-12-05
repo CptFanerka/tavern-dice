@@ -87,10 +87,14 @@ export const zonkGame = {
     return { state: next, events };
   },
 
-  /** An NPC with dice set rerolls tries one on a zonk (any die: none of them scores). */
+  /**
+   * What an auto-play NPC would like to do with skills now, best first. On a zonk: reroll a die
+   * (none of them scores), or cheat by turning one into a 1 — that always scores.
+   */
   npcSkill(state, seat) {
-    if (state.current !== seat || state.phase !== "zonked" || state.lastRolled.length === 0) return null;
-    return { skill: "reroll", slot: state.lastRolled[0] };
+    if (state.current !== seat || state.phase !== "zonked" || state.lastRolled.length === 0) return [];
+    const slot = state.lastRolled[0];
+    return [{ skill: "reroll", slot }, { skill: "cheat", slot, face: 1 }];
   },
 
   /** A skill changed a die: set its face and see again whether the roll scores. */

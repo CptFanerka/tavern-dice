@@ -57,7 +57,8 @@ The hook fires once, during Foundry's `setup`, after the built-in games are regi
 | `tweakableSlots(state, seat)` *(optional)* | `number[]` | Dice skills may change now (reroll, cheat). Without it the dice skills are off for the game |
 | `setDieFace(state, seat, slot, face)` *(optional)* | → `{ state, events }` | A skill changed a die; re-check the roll |
 | `penalize(state, seat)` *(optional)* | → `{ state, events }` | Caught cheating with the "turn" penalty |
-| `npcSkill(state, seat)` *(optional)* | `{ skill: "reroll", slot }` \| null | When an NPC with rerolls should use one (e.g. on a zonk) |
+| `npcSkill(state, seat)` *(optional)* | `[{ skill: "reroll", slot }` \| `{ skill: "cheat", slot, face }, …]` | What an auto-play NPC would like to do with skills now, best first (e.g. on a zonk: reroll, else cheat). The core takes the first one the NPC still has; cheating also follows the "NPC cheating" world setting. Empty array = nothing |
+| `round(state)` *(optional)* | integer | Round number for the history column. Without it, a new round starts whenever the turn goes back to an earlier seat |
 | `describe(state)` *(optional)* | → `{ key, data }[]` | Short status lines for the chat card and the window (scores) |
 | `ui` *(optional, needed for the game window)* | object | See below |
 

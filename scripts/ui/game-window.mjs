@@ -27,7 +27,7 @@ const openWindows = new Map(); // messageId -> GameWindow
 export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     classes: ["tavern-dice"],
-    position: { width: 480, height: "auto" },
+    position: { width: 720, height: "auto" }, // the game, then the history column
     window: { title: "TAVERN.Title", icon: "fas fa-dice", resizable: true },
     actions: {
       toggleDie: GameWindow.#onToggleDie,
@@ -163,17 +163,17 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         analyze: skills.analyzed === null ? { disabled: this.pending } : null
       } : null,
       hintText: hint ? hintText(hint) : null,
+      analysisFailed: canAct && skills.analyzed === false,
       autoMoveDisabled: this.pending,
-      // The full history stays in the chat card; the window shows only the latest move.
-      recent: (session.lastEvents ?? []).map(event => recapLine(event, gameUi, names))
+      rounds: historyByRound(session, gameUi, names)
     };
   }
 
-  /** Keep the newest "Last move" line in view. Tumbling dice are pure CSS (blank faces, no numbers). */
+  /** Keep the newest history line in view. Tumbling dice are pure CSS (blank faces, no numbers). */
   _onRender(context, options) {
     super._onRender?.(context, options);
-    const recent = this.element?.querySelector(".td-recent .td-lines");
-    if (recent) recent.scrollTop = recent.scrollHeight;
+    const history = this.element?.querySelector(".td-history-scroll");
+    if (history) history.scrollTop = history.scrollHeight;
   }
 
   _onClose(options) {
@@ -317,6 +317,26 @@ function npcDice(session, gameUi, gameDef, seat) {
   }));
   for (let i = 0; i < preview.freshDice; i++) dice.push(tumblingDie(100 + i));
   return dice;
+}
+
+/**
+ * The game's history for the side column: events grouped by round, oldest first.
+ * The events of the latest request are marked, so the last move stands out.
+ */
+function historyByRound(session, gameUi, names) {
+  const log = session.log ?? [];
+  const firstNew = log.length - (session.lastEvents?.length ?? 0);
+  const rounds = [];
+  log.forEach((event, index) => {
+    const number = event.round ?? 1;
+    let round = rounds.at(-1);
+    if (!round || round.number !== number) {
+      round = { number, label: game.i18n.format("TAVERN.Ui.Round", { round: number }), lines: [] };
+      rounds.push(round);
+    }
+    round.lines.push({ ...recapLine(event, gameUi, names), isNew: index >= firstNew });
+  });
+  return rounds;
 }
 
 function tumblingDie(slot) {
