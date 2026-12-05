@@ -6,7 +6,7 @@
  *   gameId, options,
  *   seats: [{ actorId, name, userId }],   seat 0 = the one who challenges
  *   answers: ["accepted" | "declined" | null, ...],
- *   auto: [false, ...],                   the GM may accept an NPC seat with auto-play
+ *   styles: [{ aiLevel, cheat } | null, ...]  how an NPC plays on "Next" — chosen by the GM when accepting for it
  *   bet: false,                           a game for stakes: everyone confirms their own stake when accepting
  *   stakes: [{ gold, items: [{ id, qty, name }] } | null, ...]   what each seat puts in — each their own amount
  *   inviterUserId,
@@ -23,7 +23,7 @@
  */
 import { RuleError } from "./errors.mjs";
 
-export function createInvite({ gameId, options, seats, inviterUserId, inviterIsGM = false, bet = false, gold = 0, inviterItems = [] }) {
+export function createInvite({ gameId, options, seats, inviterUserId, inviterIsGM = false, bet = false, gold = 0, inviterItems = [], styles = null }) {
   const challengerSits = !inviterIsGM; // a player always plays seat 0 of their own challenge
   const stakeGold = cleanGold(gold);
   return {
@@ -31,7 +31,7 @@ export function createInvite({ gameId, options, seats, inviterUserId, inviterIsG
     options,
     seats: seats.map(seat => ({ actorId: seat.actorId, name: seat.name, userId: seat.userId ?? null })),
     answers: seats.map((_, i) => (i === 0 && challengerSits ? "accepted" : null)),
-    auto: seats.map(() => false),
+    styles: seats.map((_, i) => styles?.[i] ?? null),
     bet: Boolean(bet),
     stakes: seats.map((_, i) => (i === 0 && challengerSits && bet ? { gold: stakeGold, items: cleanItems(inviterItems) } : null)),
     inviterUserId,
@@ -120,17 +120,19 @@ export function seatsToAnswer(invite, user) {
  * One "no" declines the whole invite. When everyone said yes, status stays "pending"
  * and `isReadyToStart` becomes true — the GM then starts the game and marks it "started".
  */
-export function answerInvite(invite, { user, seat, accept, auto = false, aiLevel = "expert", gold = 0, items = [] }) {
+export function answerInvite(invite, { user, seat, accept, style = null, gold = 0, items = [] }) {
   if (invite.status !== "pending") throw new RuleError("TAVERN.Invite.Error.NotPending");
   if (!canAnswerSeat(invite, seat, user)) throw new RuleError("TAVERN.Error.NotYourSeat");
   if (invite.answers[seat] !== null) throw new RuleError("TAVERN.Invite.Error.AlreadyAnswered");
 
   const next = structuredClone(invite);
   next.answers[seat] = accept ? "accepted" : "declined";
-  // Auto-play only makes sense for a character the GM plays.
-  next.auto[seat] = Boolean(accept && auto && user.isGM && invite.seats[seat].userId === null);
-  next.aiLevels = next.aiLevels ?? next.seats.map(() => "expert");
-  next.aiLevels[seat] = aiLevel;
+  // A play style only makes sense for a character the GM plays.
+  next.styles = next.styles ?? next.seats.map(() => null);
+  const chosen = style ?? next.styles[seat]; // the GM may have chosen it when sending the challenge
+  next.styles[seat] = accept && chosen && user.isGM && invite.seats[seat].userId === null
+    ? { aiLevel: chosen.aiLevel, cheat: chosen.cheat }
+    : null;
   // In a game for stakes, accepting = putting in your own stake: any gold, any of your items.
   next.stakes = next.stakes ?? next.seats.map(() => null);
   next.stakes[seat] = accept && invite.bet ? { gold: cleanGold(gold), items: cleanItems(items) } : null;
@@ -194,7 +196,12 @@ export function failInvite(invite, reason) {
 
 /** Seats for the game session once everyone accepted. */
 export function seatsForGame(invite) {
-  return invite.seats.map((seat, i) => ({ ...seat, auto: invite.auto[i], aiLevel: invite.aiLevels?.[i] ?? "expert" }));
+  return invite.seats.map((seat, i) => ({
+    ...seat,
+    auto: false,
+    aiLevel: invite.styles?.[i]?.aiLevel ?? "expert",
+    cheat: invite.styles?.[i]?.cheat ?? "never"
+  }));
 }
 
 /** Users who should see the invitation: everyone who answers a seat, the challenger, and the GMs. */

@@ -16,13 +16,14 @@ import { RuleError } from "./errors.mjs";
 import { getGame } from "./registry.mjs";
 import { createRoller, fairDiceSet } from "./dice.mjs";
 import {
-  createSession, applySessionAction, forfeitSeat, autoStep, announceAutoMove, announcePlayerAutoMove, cancelSession,
-  pushLog, AI_LEVELS, autoSeatToMove, movePreview
+  createSession, applySessionAction, forfeitSeat, announceNpcMove, cancelSession,
+  pushLog, AI_LEVELS, movePreview
 } from "./session.mjs";
-import { diceProficiency, diceSetBonus, sleightOfHandBonus, passivePerception, analysisBonus } from "./dnd5e.mjs";
+import { diceProficiency, diceSetBonus, passivePerception } from "./dnd5e.mjs";
 import {
-  initialSkills, rerollsFor, aiLevelFor, skillsOf, supportsDiceSkills, checkSkillUse, applyReroll, applyCheat, applyAnalysis
+  initialSkills, rerollsFor, aiLevelFor, checkSkillUse, applyReroll, applyCheat, applyAnalysis, npcSkillChoice
 } from "./skills.mjs";
+import { rollSkillCheck, rollFromRequest } from "../ui/checks.mjs";
 import { normalizeStake } from "./stakes.mjs";
 import { collectStakes, settlePot, checkStake } from "./escrow.mjs";
 import { getSession, createSessionMessage, saveSession, getInvite, saveInvite } from "./chat.mjs";
@@ -35,8 +36,6 @@ import {
 } from "./invites.mjs";
 
 const CHANNEL = `module.${MODULE_ID}`;
-const AUTO_CHAIN_LIMIT = 1000;
-const WINDOW_OPEN_GRACE = 500; // ms
 let queue = Promise.resolve();
 
 export function registerSockets() {
@@ -58,22 +57,25 @@ export function requestStart({ gameId, seats, options }) {
  *        actorIds[0] = your character; sceneId = the scene you are looking at (opponents must be visible there,
  *        unless they are player characters); bet = a game for stakes; gold / items = [{ id, qty }] = your own stake
  */
-export function requestInvite({ gameId, actorIds, options, sceneId, bet = false, gold = 0, items = [] }) {
-  return send({ type: "invite", gameId, actorIds, options, sceneId, bet, gold, items });
+export function requestInvite({ gameId, actorIds, options, sceneId, bet = false, gold = 0, items = [], styles = null }) {
+  return send({ type: "invite", gameId, actorIds, options, sceneId, bet, gold, items, styles });
 }
 
-/** Accept or decline a seat of an invitation. `auto`: the GM accepts an NPC seat with auto-play. */
-export function requestAnswer({ messageId, seat, accept, auto = false, aiLevel = "proficiency", gold = 0, items = [] }) {
-  return send({ type: "answer", messageId, seat, accept, auto, aiLevel, gold, items });
+/**
+ * Accept or decline a seat of an invitation. `style`: how an NPC plays on "Next" — { aiLevel, cheat },
+ * chosen by the GM when accepting for it.
+ */
+export function requestAnswer({ messageId, seat, accept, style = null, gold = 0, items = [] }) {
+  return send({ type: "answer", messageId, seat, accept, style, gold, items });
 }
 
 /**
  * Use a skill on your turn: reroll a die (dice set proficiency), cheat (Sleight of Hand),
- * or read the game (analysis). Checks are rolled here, on the GM's client, and whispered to the
- * player and the GMs.
+ * or read the game (analysis). `roll`: the check, rolled by the player with dnd5e's dialog
+ * (ui/checks.mjs) and sent as data; the GM compares it with the DC and whispers it.
  */
-export function requestSkill({ messageId, seat, skill, slot = null, face = null }) {
-  return send({ type: "skill", messageId, seat, skill, slot, face });
+export function requestSkill({ messageId, seat, skill, slot = null, face = null, roll = null }) {
+  return send({ type: "skill", messageId, seat, skill, slot, face, roll });
 }
 
 /** Agree (or not) to everyone's stakes, for one seat. */
@@ -90,7 +92,7 @@ export function requestCancel({ messageId }) {
   return send({ type: "cancel", messageId });
 }
 
-/** Ask the GM to make the advisor's move for a seat — shown with the auto-play pause first. */
+/** GM: "Next" — the NPC whose turn it is makes its own move (skills included), with tumbling dice. */
 export function requestAutoMove({ messageId, seat, version }) {
   return send({ type: "autoMove", messageId, seat, version });
 }
@@ -172,12 +174,12 @@ async function handleStart(request, user) {
       actorId: seat.actorId,
       name: nameFor(seat.actorId),
       userId: playerOwnerId(actor),
-      auto: Boolean(seat.auto),
-      aiLevel: resolveAiLevel(seat.aiLevel, actor)
+      auto: false, // NPCs move when the GM says so ("Next"), never by themselves
+      aiLevel: resolveAiLevel(seat.aiLevel, actor),
+      cheat: seat.cheat
     };
   });
-  const message = await startSession(gameDef, seats, request.options, user.id);
-  await runAutoChain(message, { firstMove: true });
+  await startSession(gameDef, seats, request.options, user.id);
 }
 
 /** Create the game and its chat message. Returns the message. */
@@ -216,7 +218,13 @@ async function handleInvite(request, user) {
     inviterIsGM: user.isGM,
     bet: Boolean(request.bet),
     gold: stake.gold,
-    inviterItems: withNames(resolveActor(seats[0].actorId), stake.items)
+    inviterItems: withNames(resolveActor(seats[0].actorId), stake.items),
+    // The GM already chose how each NPC plays ("New game" dialog); players can't choose that.
+    styles: user.isGM && Array.isArray(request.styles)
+      ? seats.map((seat, i) => (seat.userId === null && request.styles[i]
+        ? { aiLevel: resolveAiLevel(request.styles[i].aiLevel, resolveActor(seat.actorId)), cheat: request.styles[i].cheat }
+        : null))
+      : null
   });
   // Early warning: the challenger must actually have what they bet.
   if (!user.isGM) checkStake(resolveActor(seats[0].actorId), invite.stakes[0]);
@@ -235,9 +243,9 @@ async function handleAnswer(request, user) {
   const actor = resolveActor(invite.seats[request.seat]?.actorId);
   const stake = normalizeStake({ gold: request.gold, items: request.items });
   const items = request.accept ? withNames(actor, stake.items) : [];
+  const style = request.style ? { aiLevel: resolveAiLevel(request.style.aiLevel, actor), cheat: request.style.cheat } : null;
   let next = answerInvite(invite, {
-    user: { id: user.id, isGM: user.isGM }, seat: request.seat, accept: request.accept, auto: request.auto,
-    aiLevel: resolveAiLevel(request.aiLevel, actor), gold: stake.gold, items
+    user: { id: user.id, isGM: user.isGM }, seat: request.seat, accept: request.accept, style, gold: stake.gold, items
   });
   // Early warning: whoever accepts must actually have the gold and the items.
   if (request.accept) checkStake(actor, next.stakes[request.seat]);
@@ -277,7 +285,6 @@ async function startFromInvite(message, invite) {
   }
   const gameMessage = await startSession(getGame(invite.gameId), seatsForGame(invite), invite.options, invite.inviterUserId, pot);
   await saveInvite(message, { ...invite, status: "started", gameMessageId: gameMessage?.id ?? null });
-  if (gameMessage) await runAutoChain(gameMessage, { firstMove: true });
 }
 
 /** "X takes 100 gp and Sword" / "X gets back 50 gp" — the key depends on what there is, not on a language. */
@@ -303,7 +310,9 @@ async function handleSkill(request, user) {
   const { seat, skill, slot, face } = request;
   checkSkillUse(session, gameDef, { user: who, seat, skill, slot, face });
   const actor = resolveActor(session.seats[seat].actorId);
-  const whisper = [...new Set([user.id, ...game.users.filter(u => u.isGM).map(u => u.id)])];
+  const whisper = [...new Set([user.id, ...gmIds()])];
+  // The check the player rolled with dnd5e's dialog; a request without one (macro, API) is rolled here.
+  const roll = rollFromRequest(request.roll) ?? (skill === "reroll" ? null : await rollSkillCheck(actor, skill, { fastForward: true }));
 
   if (skill === "reroll") {
     await rerollWithTumble(message, session, gameDef, seat, slot);
@@ -312,52 +321,40 @@ async function handleSkill(request, user) {
 
   if (skill === "analyze") {
     const dc = game.settings.get(MODULE_ID, "analysisDC");
-    const success = await rollCheck(actor, analysisBonus(actor), dc, game.i18n.format("TAVERN.Skill.AnalyzeFlavor", { dc }), whisper);
+    const success = await postCheck(actor, roll, dc, game.i18n.format("TAVERN.Skill.AnalyzeFlavor", { dc }), whisper);
     await commit(message, applyAnalysis(session, { seat, success }));
     return;
   }
 
-  await performCheat(message, session, gameDef, { seat, slot, face, who, whisper });
-  await runAutoChain(message);
+  await performCheat(message, session, gameDef, { seat, slot, face, who, whisper, roll });
 }
 
 /**
  * Cheating: Sleight of Hand against the sharpest eyes at the table. Success turns the die quietly;
- * failure is seen by everyone and punished as the world setting says.
+ * failure is seen by everyone and punished as the world setting says. The GM's history notes
+ * the attempt either way.
  */
-async function performCheat(message, session, gameDef, { seat, slot, face, who, whisper }) {
+async function performCheat(message, session, gameDef, { seat, slot, face, who, whisper, roll }) {
   const actor = resolveActor(session.seats[seat].actorId);
   const watchers = session.seats
     .filter((other, i) => i !== seat && !other.forfeited)
     .map(other => resolveActor(other.actorId));
   const dc = Math.max(10, ...watchers.map(passivePerception));
-  const success = await rollCheck(actor, sleightOfHandBonus(actor), dc, game.i18n.format("TAVERN.Skill.CheatFlavor", { dc }), whisper);
+  const success = await postCheck(actor, roll, dc, game.i18n.format("TAVERN.Skill.CheatFlavor", { dc }), whisper);
   const penalty = game.settings.get(MODULE_ID, "cheatPenalty");
-  let next = applyCheat(session, gameDef, { seat, slot, face, success, penalty });
+  let next = applyCheat(session, gameDef, { seat, slot, face, success, penalty, total: roll.total, dc });
   if (!success && penalty === "game") {
     next = forfeitSeat(next, gameDef, { user: who, seat }, createRoller(session.diceSets), { autoPlay: false });
   }
   await commit(message, next);
 }
 
-/** How often an auto-play NPC takes a chance to cheat (world setting). */
-const NPC_CHEAT_CHANCE = { never: 0, sometimes: 0.5, always: 1 };
+function gmIds() {
+  return game.users.filter(u => u.isGM).map(u => u.id);
+}
 
-/**
- * The skill an auto-play NPC uses now, or null. The game lists what it would like (`npcSkill`),
- * best first; the NPC takes the first one it still has. Cheating also depends on the world setting.
- */
-function pickNpcSkill(session, gameDef, seat) {
-  const wishes = [gameDef.npcSkill?.(session.state, seat) ?? []].flat();
-  const skills = skillsOf(session, seat);
-  for (const wish of wishes) {
-    if (wish.skill === "reroll" && skills.rerolls > 0) return wish;
-    if (wish.skill === "cheat" && !skills.cheatUsed && supportsDiceSkills(gameDef)) {
-      const chance = NPC_CHEAT_CHANCE[game.settings.get(MODULE_ID, "npcCheating")] ?? 0;
-      if (Math.random() < chance) return wish;
-    }
-  }
-  return null;
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /** Reroll one die with a skill: it tumbles for the roll animation, then lands. */
@@ -368,9 +365,8 @@ async function rerollWithTumble(message, session, gameDef, seat, slot) {
   await commit(message, applyReroll(session, gameDef, { seat, slot, face }));
 }
 
-/** Roll d20 + bonus against a DC, whispered to `whisper` with the outcome. Returns true on success. */
-async function rollCheck(actor, bonus, dc, flavor, whisper) {
-  const roll = await new Roll("1d20 + @bonus", { bonus }).evaluate();
+/** Whisper a check roll to `whisper` with the DC's outcome. Returns true on success. */
+async function postCheck(actor, roll, dc, flavor, whisper) {
   const success = roll.total >= dc;
   const outcome = game.i18n.localize(success ? "TAVERN.Skill.Success" : "TAVERN.Skill.Failure");
   await ChatMessage.implementation.create({
@@ -411,53 +407,6 @@ async function handleCancel(request, user) {
   const invite = getInvite(message);
   if (!invite) throw new RuleError("TAVERN.Invite.Error.NotPending");
   await saveInvite(message, cancelInvite(invite, { id: user.id, isGM: user.isGM }));
-}
-
-/**
- * NPCs with auto-play move one step at a time: pause, move, save, repeat. Every save reaches all
- * clients, so people see "X is moving…", then the dice, then the next step.
- * Runs inside the request queue, so nothing else changes the game meanwhile.
- */
-async function runAutoChain(message, { firstMove = false } = {}) {
-  let skillTried = null; // session version for which the NPC already thought about skills
-  for (let step = 0; step < AUTO_CHAIN_LIMIT; step++) {
-    const current = game.messages.get(message.id);
-    const session = getSession(current);
-    if (!session) return;
-    const gameDef = getGame(session.gameId);
-    const npcSeat = autoSeatToMove(session);
-    if (npcSeat === null) return;
-    // Skills when the game says they are worth it: a dice set reroll on a zonk, or a cheat.
-    // A chance not taken is not offered again for the same throw (the game moves on first).
-    const npcSkill = skillTried === session.version ? null : pickNpcSkill(session, gameDef, npcSeat);
-    skillTried = session.version;
-    if (npcSkill) {
-      if (firstMove && step === 0) await wait(WINDOW_OPEN_GRACE);
-      await wait(game.settings.get(MODULE_ID, "autoMoveDelay"));
-      if (npcSkill.skill === "reroll") await rerollWithTumble(current, session, gameDef, npcSeat, npcSkill.slot);
-      else await performCheat(current, session, gameDef, { ...npcSkill, seat: npcSeat, ...npcCheatWitnesses() });
-      continue;
-    }
-    const announced = announceAutoMove(session, gameDef);
-    if (!announced) return;
-    // A brand-new game: give the windows a moment to open, so the first NPC throw is seen too.
-    if (firstMove && step === 0) await wait(WINDOW_OPEN_GRACE);
-    await saveSession(current, announced); // windows now show which dice tumble
-    await wait(game.settings.get(MODULE_ID, "autoMoveDelay"));
-    const next = autoStep(announced, gameDef, createRoller(session.diceSets));
-    if (!next) return;
-    await commit(current, next);
-  }
-}
-
-/** An NPC's cheat is checked in the GM's name; only the GMs see the roll. */
-function npcCheatWitnesses() {
-  const gm = game.user;
-  return { who: { id: gm.id, isGM: true }, whisper: game.users.filter(u => u.isGM).map(u => u.id) };
-}
-
-function wait(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /**
@@ -514,7 +463,6 @@ async function handleAct(request, user) {
     await wait(game.settings.get(MODULE_ID, "rollAnimation"));
   }
   await commit(message, next);
-  await runAutoChain(message);
 }
 
 /** Does this move throw dice? (Asks the game's ui.autoPreview; without it — assume yes.) */
@@ -524,21 +472,38 @@ function moveThrowsDice(gameDef, session, seat, action) {
   return preview.rollingSlots.length > 0 || preview.freshDice > 0;
 }
 
+/**
+ * GM: "Next" for the NPC whose turn it is. It uses a skill if the game says it is worth it
+ * (a dice set reroll; a cheat if its style allows and luck says so) — otherwise it makes its move
+ * at its level, shown tumbling first.
+ */
 async function handleAutoMove(request, user) {
-  if (!user.isGM && !game.settings.get(MODULE_ID, "allowAutoPlay")) throw new RuleError("TAVERN.Error.AutoPlayDisabled");
+  if (!user.isGM) throw new RuleError("TAVERN.Error.OnlyGM");
   const message = game.messages.get(request.messageId);
   const session = getSession(message);
   if (!session) throw new RuleError("TAVERN.Error.NoGame");
   const gameDef = getGame(session.gameId);
-  const who = { id: user.id, isGM: user.isGM };
-  const announced = announcePlayerAutoMove(session, gameDef, { user: who, seat: request.seat, version: request.version });
+  const who = { id: user.id, isGM: true };
+  const seat = request.seat;
+  const announced = announceNpcMove(session, gameDef, { user: who, seat, version: request.version }); // checks it all
+
+  const wish = npcSkillChoice(session, gameDef, seat);
+  if (wish?.skill === "reroll") {
+    await rerollWithTumble(message, session, gameDef, seat, wish.slot);
+    return;
+  }
+  if (wish?.skill === "cheat") {
+    const roll = await rollSkillCheck(resolveActor(session.seats[seat].actorId), "cheat", { fastForward: true });
+    await performCheat(message, session, gameDef, { ...wish, seat, who, whisper: gmIds(), roll });
+    return;
+  }
+
   await saveSession(message, announced); // everyone sees which dice tumble
-  await wait(game.settings.get(MODULE_ID, "autoMoveDelay"));
+  if (moveThrowsDice(gameDef, session, seat, announced.pendingAuto.action)) await wait(game.settings.get(MODULE_ID, "rollAnimation"));
   const next = applySessionAction(announced, gameDef, {
-    user: who, seat: request.seat, action: announced.pendingAuto.action, version: announced.version
+    user: who, seat, action: announced.pendingAuto.action, version: announced.version
   }, createRoller(session.diceSets), { autoPlay: false });
   await commit(message, next);
-  await runAutoChain(message);
 }
 
 async function handleForfeit(request, user) {
@@ -550,7 +515,6 @@ async function handleForfeit(request, user) {
     seat: request.seat
   }, createRoller(session.diceSets), { autoPlay: false });
   await commit(message, next);
-  await runAutoChain(message);
 }
 
 function reportError(userId, key, data = {}) {

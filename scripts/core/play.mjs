@@ -1,17 +1,16 @@
 /**
  * Player-facing commands, shared by the API (console, macros) and the game window.
  */
-import { MODULE_ID } from "./constants.mjs";
 import { getSession, findLatestActiveMessage } from "./chat.mjs";
 import { requestStart, requestAction, requestForfeit, requestAutoMove } from "./sockets.mjs";
-import { canControlSeat, canForfeitSeat } from "./session.mjs";
+import { canForfeitSeat } from "./session.mjs";
 import { escapeHtml } from "./html.mjs";
 
 /**
  * Start a game. Seats in turn order.
  *   startGame({ gameId: "poker", seats: [
  *     { actorId: "<PC id>", userId: "<player user id>" },
- *     { actorId: "<NPC id>", auto: true }               // GM-controlled NPC that plays by itself
+ *     { actorId: "<NPC id>", aiLevel: "expert", cheat: "sometimes" } // NPC: the GM plays it, or presses "Next"
  *   ], options: { roundsToWin: 1 } })                    // optional, see the game's optionFields
  */
 export function startGame({ gameId, seats, options }) {
@@ -34,23 +33,19 @@ export function act(action, { messageId, seat } = {}) {
   });
 }
 
-/** Let the advisor make the current move (if auto-play is allowed, or for the GM). */
+/**
+ * GM: "Next" — the NPC whose turn it is makes its own move, at the level and with the cheating
+ * style chosen for it when the game started.
+ */
 export function autoMove({ messageId } = {}) {
   const found = findGame(messageId);
   if (!found) return Promise.resolve();
   const { message, session } = found;
   if (!canUseAutoMove(session)) {
-    ui.notifications.warn(game.i18n.localize("TAVERN.Error.AutoPlayDisabled"));
+    ui.notifications.warn(game.i18n.localize("TAVERN.Error.NextOnlyNpc"));
     return Promise.resolve();
   }
-  const seat = session.state.current;
-  if (!canControlSeat(session.seats[seat], game.user)) {
-    ui.notifications.warn(game.i18n.localize("TAVERN.Error.NotYourSeat"));
-    return Promise.resolve();
-  }
-  // The GM picks the move, shows it (tumbling dice) for the auto-play pause, then makes it —
-  // the same as for an NPC.
-  return requestAutoMove({ messageId: message.id, seat, version: session.version });
+  return requestAutoMove({ messageId: message.id, seat: session.state.current, version: session.version });
 }
 
 /**
@@ -81,8 +76,9 @@ function defaultSeat(session) {
   return own >= 0 ? own : session.state.current;
 }
 
+/** "Next" is for the GM, on an NPC's turn. */
 export function canUseAutoMove(session) {
-  return session.status === "active" && (game.user.isGM || game.settings.get(MODULE_ID, "allowAutoPlay"));
+  return session.status === "active" && game.user.isGM && session.seats[session.state.current]?.userId === null;
 }
 
 function findGame(messageId) {

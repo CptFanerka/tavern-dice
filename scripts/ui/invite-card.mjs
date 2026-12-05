@@ -9,6 +9,7 @@ import { requestAnswer, requestCancel, requestConfirm } from "../core/sockets.mj
 import { escapeHtml as esc } from "../core/html.mjs";
 import { openGameWindow } from "./game-window.mjs";
 import { pickStake } from "./stake-dialog.mjs";
+import { pickNpcStyle } from "./npc-style.mjs";
 import { resolveActor } from "../core/actors.mjs";
 
 const ANSWER_KEYS = {
@@ -75,9 +76,6 @@ function renderInvite(invite) {
     for (const seat of seatsToAnswer(invite, game.user)) {
       const name = invite.seats[seat].name;
       buttons.push(button("accept", seat, f("TAVERN.Invite.Button.Accept", { name })));
-      if (game.user.isGM && invite.seats[seat].userId === null) {
-        buttons.push(button("acceptAuto", seat, f("TAVERN.Invite.Button.AcceptAuto", { name })));
-      }
       buttons.push(button("decline", seat, f("TAVERN.Invite.Button.Decline", { name })));
     }
     if (game.user.isGM || game.user.id === invite.inviterUserId) {
@@ -137,20 +135,6 @@ async function openStakesPopup(message, invite, seat) {
   await requestConfirm({ messageId: message.id, seat, agree: answer === "agree" });
 }
 
-/** How well should this NPC play? Returns a level ("proficiency" = by its dice set proficiency) or null. */
-async function pickAiLevel(name) {
-  const t = key => game.i18n.localize(key);
-  const options = ["proficiency", "novice", "average", "expert"]
-    .map(level => `<option value="${level}">${esc(t(`TAVERN.Ai.${level[0].toUpperCase()}${level.slice(1)}`))}</option>`).join("");
-  return foundry.applications.api.DialogV2.prompt({
-    window: { title: game.i18n.format("TAVERN.Ai.Title", { name }), icon: "fas fa-robot" },
-    content: `<div class="form-group"><label>${esc(t("TAVERN.Ai.Level"))}</label>
-      <div class="form-fields"><select name="aiLevel">${options}</select></div></div>`,
-    rejectClose: false,
-    ok: { label: "TAVERN.Bet.Confirm", callback: (event, button) => button.form.elements.aiLevel.value }
-  });
-}
-
 /** "20 gp, Sword +1, Potion ×2" for one seat's stake. */
 function describeStake(stake) {
   if (!stake) return "";
@@ -189,14 +173,13 @@ async function onButton(message, invite, button) {
       if (stake === null) return; // closed: no answer yet
     }
   }
-  let aiLevel = "proficiency";
-  if (action === "acceptAuto") {
-    aiLevel = await pickAiLevel(invite.seats[seat].name);
-    if (aiLevel === null) return;
+  // The GM accepting for an NPC: how it plays when the GM lets it move by itself ("Next").
+  let style = null;
+  if (accept && game.user.isGM && invite.seats[seat].userId === null && !invite.styles?.[seat]) {
+    style = await pickNpcStyle(invite.seats[seat].name);
+    if (style === null) return;
   }
   button.disabled = true;
-  return requestAnswer({
-    messageId: message.id, seat, accept, auto: action === "acceptAuto", aiLevel, gold: stake.gold, items: stake.items
-  });
+  return requestAnswer({ messageId: message.id, seat, accept, style, gold: stake.gold, items: stake.items });
 }
 

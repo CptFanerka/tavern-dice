@@ -3,7 +3,7 @@
  *
  *   GM      — "New game": seats anyone directly. A character owned by a player is played
  *             by that player (the GM's client works that out); any other character is played
- *             by the GM, by hand or with auto-play.
+ *             by the GM: by hand, or with "Next" at the level and cheating style chosen here.
  *   player  — "Challenge": your own character + opponents. Opponents can only be other
  *             players' characters or characters whose tokens you can see on the current scene.
  *             Nobody is seated without saying yes: the GM whispers an invitation to them.
@@ -22,12 +22,13 @@ import { buildActorChoices, resolveActorChoice } from "./actor-choices.mjs";
 import { attachActorPickers } from "./actor-picker.mjs";
 import { openRules } from "./rules.mjs";
 import { pickStake } from "./stake-dialog.mjs";
+import { npcStyleSelects, readNpcStyle } from "./npc-style.mjs";
 import { refFor, resolveActor } from "../core/actors.mjs";
 
 const MAX_SEATS = 4;
 
 /**
- * @param {object} [previous]  values to show again after a mistake: { gameId, options, seats: [{ text, auto }] }
+ * @param {object} [previous]  values to show again after a mistake: { gameId, options, seats: [{ text, style }] }
  */
 export async function openNewGameDialog(previous = null) {
   const isGM = game.user.isGM;
@@ -47,7 +48,7 @@ export async function openNewGameDialog(previous = null) {
 
   const prefill = previous?.seats ?? defaultSeats(isGM).map((id, i) => ({
     text: (i === 0 ? lists.own : lists.others).find(c => c.id === id)?.label ?? "",
-    auto: ""
+    style: null
   }));
   const groupLabel = {
     player: t("TAVERN.Ui.NewGame.GroupPlayer"),
@@ -64,20 +65,8 @@ export async function openNewGameDialog(previous = null) {
     const label = !isGM && i === 0
       ? t("TAVERN.Ui.Challenge.You")
       : game.i18n.format(isGM ? "TAVERN.Ui.NewGame.Seat" : "TAVERN.Ui.Challenge.Opponent", { number: isGM ? i + 1 : i });
-    // GM: who plays this seat — the GM by hand, or auto-play at some level.
-    // Level names go first so the narrow select shows them; "Auto-play" is the group heading.
-    const option = (value, key) =>
-      `<option value="${value}" ${(prefill[i]?.auto ?? "") === value ? "selected" : ""}>${esc(t(key))}</option>`;
-    const levels = [
-      ["proficiency", "TAVERN.Ai.Proficiency"],
-      ["novice", "TAVERN.Ai.Novice"],
-      ["average", "TAVERN.Ai.Average"],
-      ["expert", "TAVERN.Ai.Expert"]
-    ].map(([value, key]) => option(value, key)).join("");
-    const playOptions = option("", "TAVERN.Ui.NewGame.PlayManual")
-      + `<optgroup label="${esc(t("TAVERN.Ai.Group"))}">${levels}</optgroup>`;
-    const autoBox = isGM ? `
-        <select name="auto${i}">${playOptions}</select>` : "";
+    // GM: how this seat plays when it is an NPC and the GM presses "Next" (ignored for player characters).
+    const autoBox = isGM ? npcStyleSelects(`seat${i}`, prefill[i]?.style) : "";
     return `
     <div class="form-group">
       <label>${esc(label)}</label>
@@ -133,7 +122,7 @@ export async function openNewGameDialog(previous = null) {
 
   const form = await foundry.applications.api.DialogV2.prompt({
     window: { title: isGM ? "TAVERN.Ui.NewGame.Title" : "TAVERN.Ui.Challenge.Title", icon: "fas fa-dice" },
-    position: { width: 520 },
+    position: { width: isGM ? 680 : 520 }, // the GM also gets the NPC selects on each row
     content,
     rejectClose: false,
     classes: ["tavern-dice"],
@@ -165,7 +154,7 @@ export async function openNewGameDialog(previous = null) {
       ui.notifications.warn(game.i18n.format("TAVERN.Ui.NewGame.Twice", { name: names.get(actorId) ?? seat.text }));
       return openNewGameDialog(form);
     }
-    seats.push({ actorId, auto: Boolean(seat.auto), aiLevel: seat.auto || "proficiency" });
+    seats.push({ actorId, aiLevel: seat.style?.aiLevel ?? "proficiency", cheat: seat.style?.cheat ?? "never" });
   }
   if (seats.length < 2 || (!isGM && !form.seats[0].text.trim())) {
     ui.notifications.warn(t(isGM ? "TAVERN.Ui.NewGame.NeedTwo" : "TAVERN.Ui.Challenge.NeedBoth"));
@@ -189,7 +178,8 @@ export async function openNewGameDialog(previous = null) {
   }
   await requestInvite({
     gameId: form.gameId, actorIds, options, sceneId: canvas?.scene?.id,
-    bet: form.bet, gold: stake.gold, items: stake.items
+    bet: form.bet, gold: stake.gold, items: stake.items,
+    styles: isGM ? seats.map(s => ({ aiLevel: s.aiLevel, cheat: s.cheat })) : null // NPC styles, already chosen here
   });
   ui.notifications.info(t("TAVERN.Ui.Challenge.Sent"));
 }
@@ -219,7 +209,7 @@ function readForm(form, isGM) {
     bet: Boolean(form.elements.bet?.checked),
     seats: Array.from({ length: MAX_SEATS }, (_, i) => ({
       text: form.elements[`actor${i}`].value,
-      auto: isGM ? form.elements[`auto${i}`].value : ""
+      style: isGM ? readNpcStyle(form, `seat${i}`) : null
     }))
   };
 }

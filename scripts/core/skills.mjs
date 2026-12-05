@@ -19,7 +19,7 @@
  * session.skills = [{ rerolls, cheatUsed, analyzed }]  analyzed: null (not tried) | true | false
  */
 import { RuleError } from "./errors.mjs";
-import { canControlSeat, pushLog, afterStateChange } from "./session.mjs";
+import { canControlSeat, pushLog, afterStateChange, NPC_CHEAT_STYLES } from "./session.mjs";
 
 export const CHEAT_PENALTIES = Object.freeze(["message", "turn", "game"]);
 
@@ -98,9 +98,16 @@ export function applyReroll(session, game, { seat, slot, face }) {
  * Success: the die quietly becomes `face`. Failure: everyone sees it, and the penalty applies
  * ("game" is done by the caller: it is a forfeit, with the stake left in the pot).
  */
-export function applyCheat(session, game, { seat, slot, face, success, penalty }) {
+export function applyCheat(session, game, { seat, slot, face, success, penalty, total = null, dc = null }) {
   const next = startStep(session);
   next.skills[seat].cheatUsed = true;
+  // For the GM only: who tried, which die, and how the check went — also when nobody noticed.
+  const before = currentFace(game, next.state, seat, slot);
+  pushEvents(next, [{
+    key: success ? "TAVERN.Skill.Event.CheatSecret" : "TAVERN.Skill.Event.CheatSecretFailed",
+    data: { player: seat, faces: before === null ? [face] : [before, face], total, dc },
+    gmOnly: true
+  }]);
   if (success) {
     next.state = game.setDieFace(next.state, seat, slot, face).state;
     return next;
@@ -122,6 +129,24 @@ export function applyAnalysis(session, { seat, success }) {
   next.skills[seat].analyzed = Boolean(success);
   pushEvents(next, [{ key: "TAVERN.Skill.Event.Analyze", data: { player: seat } }]);
   return next;
+}
+
+/**
+ * The skill an NPC uses when the GM presses "Next", or null. The game lists what it would like
+ * (`npcSkill`), best first; the NPC takes the first one it still has. A cheat also needs the NPC's
+ * cheating style (chosen by the GM when the game starts) and a bit of luck.
+ */
+export function npcSkillChoice(session, game, seat, random = Math.random) {
+  const wishes = [game.npcSkill?.(session.state, seat) ?? []].flat();
+  const skills = skillsOf(session, seat);
+  for (const wish of wishes) {
+    if (wish.skill === "reroll" && skills.rerolls > 0) return wish;
+    if (wish.skill === "cheat" && !skills.cheatUsed && supportsDiceSkills(game)) {
+      const chance = NPC_CHEAT_STYLES[session.seats[seat]?.cheat] ?? 0;
+      if (random() < chance) return wish;
+    }
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------

@@ -40,12 +40,14 @@ test("answers: player for their character, GM for NPCs; all yes -> ready", () =>
   assert.equal(canAnswerSeat(invite, 1, bob), false);
 
   assert.throws(() => answerInvite(invite, { user: bob, seat: 1, accept: true }), e => e.key === "TAVERN.Error.NotYourSeat");
-  invite = answerInvite(invite, { user: bob, seat: 2, accept: true, auto: true });
-  assert.equal(invite.auto[2], false, "a player's character never gets auto-play");
+  invite = answerInvite(invite, { user: bob, seat: 2, accept: true, style: { aiLevel: "expert", cheat: "always" } });
+  assert.equal(invite.styles[2], null, "a player's character has no NPC play style");
   assert.equal(isReadyToStart(invite), false);
-  invite = answerInvite(invite, { user: gm, seat: 1, accept: true, auto: true });
+  invite = answerInvite(invite, { user: gm, seat: 1, accept: true, style: { aiLevel: "novice", cheat: "sometimes" } });
   assert.equal(isReadyToStart(invite), true);
-  assert.deepEqual(seatsForGame(invite).map(s => s.auto), [false, true, false]);
+  assert.deepEqual(seatsForGame(invite).map(s => s.cheat), ["never", "sometimes", "never"]);
+  assert.deepEqual(seatsForGame(invite).map(s => s.aiLevel), ["expert", "novice", "expert"]);
+  assert.ok(seatsForGame(invite).every(s => s.auto === false), "NPCs move on the GM's \"Next\" only");
   assert.throws(() => answerInvite(invite, { user: gm, seat: 1, accept: false }), e => e.key === "TAVERN.Invite.Error.AlreadyAnswered");
 });
 

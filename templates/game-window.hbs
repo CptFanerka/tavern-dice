@@ -110,8 +110,9 @@
           <button type="button" data-action="control" data-index="{{index}}" {{#if disabled}}disabled{{/if}}>{{label}}</button>
         {{/each}}
         {{#if showAutoMove}}
-          <button type="button" data-action="autoMove" {{#if autoMoveDisabled}}disabled{{/if}}>
-            <i class="fas fa-wand-magic-sparkles"></i> {{localize "TAVERN.Ui.AutoMove"}}
+          <button type="button" data-action="autoMove" {{#if autoMoveDisabled}}disabled{{/if}}
+                  data-tooltip="{{localize "TAVERN.Ui.NextHint"}}">
+            <i class="fas fa-forward-step"></i> {{localize "TAVERN.Ui.Next"}}
           </button>
         {{/if}}
       </div>
@@ -127,8 +128,8 @@
           <div class="td-history-round-title">{{label}}</div>
           <ul class="td-lines">
             {{#each lines}}
-              <li class="td-recent-line td-recent-line--{{tone}} {{#if isNew}}td-recent-line--new{{/if}}">
-                <span>{{text}}</span>
+              <li class="td-recent-line td-recent-line--{{tone}} {{#if isNew}}td-recent-line--new{{/if}} {{#if secret}}td-recent-line--secret{{/if}}">
+                <span>{{#if secret}}<i class="fas fa-eye-slash" data-tooltip="{{localize "TAVERN.Ui.GmOnly"}}"></i> {{/if}}{{text}}</span>
                 <span class="td-recent-tail">
                   {{#each dice}}<span class="td-die td-die--mini" data-tooltip="{{tooltip}}">{{{icon}}}</span>{{/each}}
                   {{#if after}}<span class="td-recent-after">{{after}}</span>{{/if}}

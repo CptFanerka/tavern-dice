@@ -49,7 +49,7 @@ The hook fires once, during Foundry's `setup`, after the built-in games are regi
 | `createState({ playerCount, options })` | → state | Starting state |
 | `getAllowedActions(state, player)` | → string[] | Action types this player may take now (drives the buttons) |
 | `applyAction(state, player, action, roll)` | → `{ state, events }` | Applies a move, returns a NEW state |
-| `advise(state, player, { level, random })` | → action \| null | A move for hints (`level` "expert") and for NPC auto-play at the NPC's level: "novice", "average" or "expert". `random` is for decisions only |
+| `advise(state, player, { level, random })` | → action \| null | A move for hints (`level` "expert") and for an NPC's "Next" at the NPC's level: "novice", "average" or "expert". `random` is for decisions only |
 | `getResult(state)` | → null \| `{ winners }` | `null` while the game goes on |
 | `rulesKey` *(optional)* | string | Localization key of the rules page (HTML), opened by the "?" button |
 | `optionFields` *(optional)* | array | Numbers chosen when a game starts: `{ name, labelKey, min, max, step }`. Shown in the "New game" dialog; the GM clamps them |
@@ -57,7 +57,7 @@ The hook fires once, during Foundry's `setup`, after the built-in games are regi
 | `tweakableSlots(state, seat)` *(optional)* | `number[]` | Dice skills may change now (reroll, cheat). Without it the dice skills are off for the game |
 | `setDieFace(state, seat, slot, face)` *(optional)* | → `{ state, events }` | A skill changed a die; re-check the roll |
 | `penalize(state, seat)` *(optional)* | → `{ state, events }` | Caught cheating with the "turn" penalty |
-| `npcSkill(state, seat)` *(optional)* | `[{ skill: "reroll", slot }` \| `{ skill: "cheat", slot, face }, …]` | What an auto-play NPC would like to do with skills now, best first (e.g. on a zonk: reroll, else cheat). The core takes the first one the NPC still has; cheating also follows the "NPC cheating" world setting. Empty array = nothing |
+| `npcSkill(state, seat)` *(optional)* | `[{ skill: "reroll", slot }` \| `{ skill: "cheat", slot, face }, …]` | What an NPC would like to do with skills when the GM presses "Next", best first (e.g. on a zonk: reroll, else cheat). The core takes the first one the NPC still has; a cheat also needs the NPC's cheating style (chosen per NPC when the game starts). Empty array = nothing |
 | `round(state)` *(optional)* | integer | Round number for the history column. Without it, a new round starts whenever the turn goes back to an earlier seat |
 | `describe(state)` *(optional)* | → `{ key, data }[]` | Short status lines for the chat card and the window (scores) |
 | `ui` *(optional, needed for the game window)* | object | See below |
@@ -77,8 +77,8 @@ The hook fires once, during Foundry's `setup`, after the built-in games are regi
 | `autoPreview(state, seat, action)` *(optional)* | `{ chosen, rollingSlots, freshDice }` | While an NPC "thinks" before `action`: dice it keeps (highlighted), dice on the table it throws again, and how many fresh dice it throws. Only those tumble |
 | `eventTone(event)` *(optional)* | `"good"` \| `"bad"` \| `"neutral"` \| undefined | Color of an event in the "Last move" panel (e.g. a zonk is `"bad"`). Events with `data.faces` get their dice drawn there |
 
-NPCs with auto-play move one `advise()` step at a time on the GM's client, with a pause between
-steps (world setting), so `advise` should return one move, not a whole turn.
+An NPC moves one `advise()` step per press of the GM's "Next" button, so `advise` should return one move,
+not a whole turn.
 
 Rules for rules code:
 

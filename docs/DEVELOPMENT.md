@@ -16,7 +16,7 @@ scripts/
     dice.mjs            fair dice and the roller by slots
     errors.mjs          RuleError (localized rule violations), common turn checks
     i18n.mjs            builds text from { key, data } messages on each client
-    session.mjs         one running game: seats, permissions, versions, log, NPC auto-play (pure)
+    session.mjs         one running game: seats, permissions, versions, log by rounds, NPC moves (pure)
     settings.mjs        world settings, options for a new game
     chat.mjs            game stored in a chat message flag; card drawn on each client
     sockets.mjs         players send requests, the active GM applies them
@@ -80,17 +80,17 @@ node --test tests/*.test.mjs
 Press the **dice tool** in the token controls (the left toolbar, token group).
 
 - **GM — New game.** Pick a game, its points/rounds to win and anyone as players. A character owned
-  by a player is played by that player; other characters are played by the GM ("Auto-play" lets them
-  move by themselves).
+  by a player is played by that player; other characters are played by the GM — by hand, or with "Next"
+  (one move by the NPC itself, at the level and cheating style chosen per NPC in this dialog).
 - **Player — Challenge.** Pick your character and opponents: other players' characters or anyone whose
   token you can see on the current scene. Everyone involved gets a whispered invitation card; the game
-  starts when all accept (the GM answers for NPCs and can accept with auto-play). One "no" ends it;
+  starts when all accept (the GM answers for NPCs and picks how they play on "Next"). One "no" ends it;
   the challenger or the GM can withdraw it.
 - Tip: select your token and target opponents (T) before pressing the button — the seats fill in.
 
 The game window opens for everyone who plays; the chat card has an "Open game" button.
 The flag button next to a player's name gives up (with confirmation).
-NPCs with auto-play move step by step ("… is moving" with a spinner, pause set in world settings).
+The GM's "Next" button makes the NPC's move (tumbling dice first); a cheat attempt goes into the history for the GM only.
 Players of a game hear Foundry's dice sound on rolls (client setting "Dice sound volume", 0 = off).
 Every throw is shown tumbling first ("Roll animation", world setting); only the dice really thrown tumble.
 The "?" button in the window (and next to the game in the dialog) opens the game's rules.
@@ -109,17 +109,17 @@ with its own purse and inventory; stakes are taken from it and paid to it, never
 **Skills (dnd5e).** Dice set proficiency gives rerolls — one at a dice set check modifier of +3, two at +6 (the ability set for the dice set on the sheet counts, Wisdom by default); Sleight of Hand lets a
 player cheat once per game (against the best passive Perception at the table; caught = message / lose the
 turn / lose the game, world setting); Intelligence + dice set proficiency against a DC (world setting)
-gives hints for the rest of the game. Checks are rolled by the GM's client and whispered to the player.
+gives hints for the rest of the game. Checks are rolled by the player with dnd5e's roll dialog (advantage, situational bonus, effects), sent to the GM as roll data, compared with the DC there and whispered to the player and the GMs.
 In Zonk a roll with nothing scoring stays on the table until the player accepts it, so a reroll can save it.
 
-**NPC auto-play levels.** Novice, amateur, master, or "by skill" from the dice set check modifier
+**NPC levels on "Next".** Novice, amateur, master, or "by skill" from the dice set check modifier
 (up to +2 novice, +3…+5 amateur, +6 and up master). In 1000 Zonk games the master beats a novice ~79% of the time.
 
 Macro alternative: `game.modules.get("tavern-dice").api.openNewGameDialog()`.
 
 Security: all checks run on the GM's client. Players can't seat others without their consent, can't
 play someone else's character and can't challenge hidden NPCs. The GM plays only NPCs: it can't move,
-accept a challenge or auto-move for a player (it may only end a seat of a player who left, via give up); who plays a seat is worked out by the
+accept a challenge or press "Next" for a player (it may only end a seat of a player who left, via give up); who plays a seat is worked out by the
 GM from ownership, not taken from the request.
 
 ## Console
@@ -129,11 +129,12 @@ A GM must be online: all dice are rolled on the active GM's client.
 ```js
 const td = game.modules.get("tavern-dice").api;
 
-// GM: start dice poker — a player's character against an NPC that plays by itself
+// GM: start dice poker — a player's character against an NPC (level and cheating for "Next")
 td.startGame({ gameId: "poker", seats: [
-  { actorId: "<PC actor id>", userId: "<player user id>" },
-  { actorId: "<NPC actor id>", auto: true }
+  { actorId: "<PC actor id>" },
+  { actorId: "<NPC actor id>", aiLevel: "expert", cheat: "sometimes" }
 ]});
+td.autoMove();   // GM: "Next" — the NPC whose turn it is moves
 
 // Player (or GM): moves in the newest running game
 td.act({ type: "roll" });

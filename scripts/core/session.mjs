@@ -4,8 +4,10 @@
  *
  * session = {
  *   gameId,
- *   seats: [{ actorId, name, userId, auto, forfeited }],
- *                                                userId null = controlled by the GM; auto = NPC plays by itself
+ *   seats: [{ actorId, name, userId, auto, aiLevel, cheat, forfeited }],
+ *                                                userId null = an NPC, played by the GM: by hand, or one move
+ *                                                at a time with "Next" (at aiLevel, cheating as `cheat` says).
+ *                                                auto = plays by itself without the GM (pure core / API only)
  *   diceSets: [[die, ...], ...],                 dice of every seat (loaded dice end up here)
  *   state,                                       the game's own state
  *   log: [{ key, data, round }, ...],            events of the game, newest last; round = 1, 2, ...
@@ -26,6 +28,9 @@ export const LOG_LIMIT = 500;
 
 /** How well an NPC with auto-play plays: "novice" (amateurish), "average", "expert" (the advisor). */
 export const AI_LEVELS = Object.freeze(["novice", "average", "expert"]);
+
+/** Will an NPC cheat when the GM lets it move by itself ("Next")? Chance per opportunity, once per game. */
+export const NPC_CHEAT_STYLES = Object.freeze({ never: 0, sometimes: 0.5, always: 1 });
 
 function npcStyle(session, seat) {
   return { level: session.seats[seat]?.aiLevel ?? "expert" };
@@ -51,7 +56,8 @@ export function createSession(game, { gameId, seats, diceSets, options, pot = nu
       name: seat.name,
       userId: seat.userId ?? null,
       auto: Boolean(seat.auto),
-      aiLevel: AI_LEVELS.includes(seat.aiLevel) ? seat.aiLevel : "expert", // how well an auto-play NPC plays
+      aiLevel: AI_LEVELS.includes(seat.aiLevel) ? seat.aiLevel : "expert", // how well an NPC plays on "Next"
+      cheat: seat.cheat in NPC_CHEAT_STYLES ? seat.cheat : "never",
       forfeited: false
     })),
     diceSets,
@@ -170,16 +176,17 @@ export function autoSeatToMove(session) {
 }
 
 /**
- * A person pressed "Auto-move": announce the advisor's move for their seat, like for an NPC.
- * Same checks as a normal move. Returns a NEW session with `pendingAuto` (same version).
+ * The GM pressed "Next" for an NPC: its move at its own level, announced first (tumbling dice).
+ * Returns a NEW session with `pendingAuto` (same version).
  */
-export function announcePlayerAutoMove(session, game, { user, seat, version }) {
+export function announceNpcMove(session, game, { user, seat, version }) {
+  if (!user.isGM) throw new RuleError("TAVERN.Error.OnlyGM");
   if (session.status !== "active") throw new RuleError("TAVERN.Error.GameOver");
   if (version !== session.version) throw new RuleError("TAVERN.Error.Stale");
   const seatInfo = session.seats[seat];
-  if (!seatInfo || !canControlSeat(seatInfo, user)) throw new RuleError("TAVERN.Error.NotYourSeat");
+  if (!seatInfo || seatInfo.userId !== null) throw new RuleError("TAVERN.Error.NotYourSeat");
   if (session.state.current !== seat) throw new RuleError("TAVERN.Error.NotYourTurn");
-  const action = game.advise(session.state, seat);
+  const action = game.advise(session.state, seat, npcStyle(session, seat));
   if (!action) throw new RuleError("TAVERN.Error.ActionNotAllowed");
   return { ...structuredClone(session), pendingAuto: { seat, action } };
 }

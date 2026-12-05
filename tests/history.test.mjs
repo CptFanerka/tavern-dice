@@ -84,3 +84,18 @@ test("caught cheating in the deciding hand ends the game", async () => {
   assert.equal(next.status, "finished");
   assert.deepEqual(next.winners, [0]);
 });
+
+test("\"Next\": only the GM, only for an NPC on its turn, at the NPC's level", async () => {
+  const { announceNpcMove } = await import("../scripts/core/session.mjs");
+  const diceSets = npcs.map(() => fairDiceSet(5));
+  const seats = [{ actorId: "a", name: "A", userId: null, aiLevel: "novice" }, { actorId: "b", name: "B", userId: "alice" }];
+  const session = createSession(pokerGame, { gameId: "poker", seats, diceSets, options: { roundsToWin: 1 } }, createRoller(diceSets));
+  const gm = { id: "gm", isGM: true };
+  assert.throws(() => announceNpcMove(session, pokerGame, { user: { id: "alice", isGM: false }, seat: 0, version: 0 }),
+    e => e.key === "TAVERN.Error.OnlyGM");
+  assert.throws(() => announceNpcMove(session, pokerGame, { user: gm, seat: 1, version: 0 }), e => e.key === "TAVERN.Error.NotYourSeat");
+  const announced = announceNpcMove(session, pokerGame, { user: gm, seat: 0, version: 0 });
+  assert.deepEqual(announced.pendingAuto, { seat: 0, action: { type: "roll" } });
+  assert.equal(announced.version, session.version, "nothing happened yet");
+  assert.equal(session.seats[0].cheat, "never", "NPCs don't cheat unless the GM says so");
+});

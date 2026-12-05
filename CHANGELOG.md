@@ -1,12 +1,18 @@
 # Changelog
 
-## 0.13.0
+## 0.14.0
 
 - **History by rounds** in a column of the game window (the window is wider; the column is split off by a line).
   The newest move is highlighted. The chat card is just the scoreboard now, plus how the game ended.
-- **NPCs cheat** — auto-play NPCs may cheat once per game when things look bad: on a zonk (a die becomes a 1),
-  or in poker when their hand loses. Same Sleight of Hand check, rolled for the GM only. World setting:
-  never / sometimes (default) / whenever they can.
+- **NPCs: "Next" instead of auto-play.** The GM plays an NPC by hand or presses **Next** for one move by the NPC
+  itself (its level: by skill, novice, amateur, master). NPCs no longer move on their own, and players have no
+  auto-move button. The "auto-move" and "auto-play pause" settings are gone.
+- **NPCs cheat** — chosen per NPC when the game starts: never / sometimes / whenever it can (once per game,
+  when things look bad: a zonk, or a losing poker hand). Same Sleight of Hand check, rolled for the GM only.
+- **Cheat attempts in the GM's history** — who, which die, the roll against the DC; also when nobody noticed.
+- **Checks through the D&D 5e roll dialog** — advantage, disadvantage, a situational bonus (Bardic Inspiration,
+  Guidance), and everything the system applies from the sheet (effects, Reliable Talent, Halfling Lucky…).
+  The player rolls; the GM compares with the DC.
 - Fixed: getting caught in the deciding poker hand now ends the game properly.
 - The "Play dice" button no longer opens the dialog twice.
 - New game dialog: AI levels are named by level ("Novice", "Master") under an "Auto-play" group,

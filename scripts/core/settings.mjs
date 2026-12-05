@@ -7,25 +7,6 @@ import { DEFAULT_RULES, DEFAULT_TARGET_SCORE } from "../games/zonk/rules.mjs";
 
 export function registerSettings() {
   // Setting names and hints are localization keys; Foundry translates them itself.
-  game.settings.register(MODULE_ID, "allowAutoPlay", {
-    name: "TAVERN.Settings.AllowAutoPlay.Name",
-    hint: "TAVERN.Settings.AllowAutoPlay.Hint",
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: true
-  });
-
-  game.settings.register(MODULE_ID, "autoMoveDelay", {
-    name: "TAVERN.Settings.AutoMoveDelay.Name",
-    hint: "TAVERN.Settings.AutoMoveDelay.Hint",
-    scope: "world",
-    config: true,
-    type: Number,
-    default: 2000,
-    range: { min: 0, max: 5000, step: 100 }
-  });
-
   game.settings.register(MODULE_ID, "rollAnimation", {
     name: "TAVERN.Settings.RollAnimation.Name",
     hint: "TAVERN.Settings.RollAnimation.Hint",
@@ -58,21 +39,6 @@ export function registerSettings() {
       game: "TAVERN.Settings.CheatPenalty.Game"
     },
     default: "turn"
-  });
-
-  // NPCs with auto-play may cheat too (once per game, when things look bad for them).
-  game.settings.register(MODULE_ID, "npcCheating", {
-    name: "TAVERN.Settings.NpcCheating.Name",
-    hint: "TAVERN.Settings.NpcCheating.Hint",
-    scope: "world",
-    config: true,
-    type: String,
-    choices: {
-      never: "TAVERN.Settings.NpcCheating.Never",
-      sometimes: "TAVERN.Settings.NpcCheating.Sometimes",
-      always: "TAVERN.Settings.NpcCheating.Always"
-    },
-    default: "sometimes"
   });
 
   game.settings.register(MODULE_ID, "analysisDC", {

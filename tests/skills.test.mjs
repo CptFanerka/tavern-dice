@@ -61,14 +61,16 @@ test("skills: only your own seat, on your turn, one die of your roll", () => {
 
 test("cheating: success quietly changes the die; caught = message + penalty", () => {
   const session = zonkWithRoll([1, 3, 4, 6, 6, 2]);
-  const ok = applyCheat(session, zonkGame, { seat: 0, slot: 1, face: 1, success: true, penalty: "turn" });
+  const ok = applyCheat(session, zonkGame, { seat: 0, slot: 1, face: 1, success: true, penalty: "turn", total: 17, dc: 12 });
   assert.equal(ok.state.dice[1].face, 1);
-  assert.equal(ok.lastEvents.length, 0, "nobody is told");
+  assert.ok(ok.lastEvents.every(e => e.gmOnly), "players are not told");
+  assert.deepEqual(ok.lastEvents[0].data, { player: 0, faces: [3, 1], total: 17, dc: 12 }, "the GM sees the attempt");
   assert.throws(() => checkSkillUse(ok, zonkGame, { user: alice, seat: 0, skill: "cheat", slot: 2, face: 1 }),
     e => e.key === "TAVERN.Skill.Error.Used");
 
   const caught = applyCheat(session, zonkGame, { seat: 0, slot: 1, face: 1, success: false, penalty: "turn" });
-  assert.ok(caught.lastEvents.some(e => e.key === "TAVERN.Skill.Event.Caught"));
+  assert.ok(caught.lastEvents.some(e => e.key === "TAVERN.Skill.Event.Caught" && !e.gmOnly));
+  assert.ok(caught.lastEvents.some(e => e.key === "TAVERN.Skill.Event.CheatSecretFailed" && e.gmOnly));
   assert.equal(caught.state.current, 1, "lost the turn");
   const onlyMessage = applyCheat(session, zonkGame, { seat: 0, slot: 1, face: 1, success: false, penalty: "message" });
   assert.equal(onlyMessage.state.current, 0);
@@ -89,4 +91,20 @@ test("analysis: once; success gives hints, failure does not", () => {
   assert.equal(skillsOf(good, 0).analyzed, true);
   assert.throws(() => checkSkillUse(good, zonkGame, { user: alice, seat: 0, skill: "analyze" }), e => e.key === "TAVERN.Skill.Error.Used");
   assert.equal(skillsOf(applyAnalysis(session, { seat: 0, success: false }), 0).analyzed, false);
+});
+
+test("NPC on \"Next\": reroll first, a cheat only as its style allows", async () => {
+  const { npcSkillChoice } = await import("../scripts/core/skills.mjs");
+  const session = zonkWithRoll([2, 3, 4, 6, 6, 2]); // a zonk
+  session.seats[0].userId = null;
+  session.state.phase = "zonked";
+  session.skills[0] = { rerolls: 1, cheatUsed: false, analyzed: null };
+  assert.equal(npcSkillChoice(session, zonkGame, 0, () => 0).skill, "reroll");
+  session.skills[0].rerolls = 0;
+  for (const [cheat, luck, expected] of [["never", 0, null], ["sometimes", 0.4, "cheat"], ["sometimes", 0.6, null], ["always", 0.99, "cheat"]]) {
+    session.seats[0].cheat = cheat;
+    assert.equal(npcSkillChoice(session, zonkGame, 0, () => luck)?.skill ?? null, expected, `${cheat} @ ${luck}`);
+  }
+  session.skills[0].cheatUsed = true;
+  assert.equal(npcSkillChoice(session, zonkGame, 0, () => 0), null, "once per game");
 });

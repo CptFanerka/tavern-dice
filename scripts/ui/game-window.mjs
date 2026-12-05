@@ -19,6 +19,8 @@ import { autoMove, canUseAutoMove, forfeit } from "../core/play.mjs";
 import { dieIconHtml } from "./die-icon.mjs";
 import { openRules } from "./rules.mjs";
 import { recapLine, dieView, seatScore } from "./recap.mjs";
+import { rollSkillCheck } from "./checks.mjs";
+import { resolveActor } from "../core/actors.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -213,7 +215,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.useSkill({ skill: "reroll", slot: [...this.selection][0] });
   }
 
-  /** Sleight of Hand: the selected die should become... (asked here; the check is rolled by the GM). */
+  /** Sleight of Hand: the selected die should become... Then the check, with dnd5e's roll dialog. */
   static async #onSkillCheat() {
     const slot = [...this.selection][0];
     const face = await foundry.applications.api.DialogV2.wait({
@@ -233,8 +235,16 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   async useSkill({ skill, slot = null, face = null }) {
     const session = getSession(game.messages.get(this.messageId));
     if (!session || this.pending) return;
+    const seat = session.state.current;
+    // Checks are rolled here, with dnd5e's dialog (advantage, Bardic Inspiration, Guidance, effects);
+    // the GM compares the result with the DC. A reroll needs no check.
+    let roll = null;
+    if (skill !== "reroll") {
+      roll = await rollSkillCheck(resolveActor(session.seats[seat].actorId), skill);
+      if (!roll) return; // dialog closed
+    }
     this.lock();
-    await requestSkill({ messageId: this.messageId, seat: session.state.current, skill, slot, face });
+    await requestSkill({ messageId: this.messageId, seat, skill, slot, face, roll: roll?.toJSON() ?? null });
   }
 
   /** GM: end the game now, no winner, everyone gets their stake back. */
@@ -328,13 +338,14 @@ function historyByRound(session, gameUi, names) {
   const firstNew = log.length - (session.lastEvents?.length ?? 0);
   const rounds = [];
   log.forEach((event, index) => {
+    if (event.gmOnly && !game.user.isGM) return; // e.g. a cheat nobody noticed
     const number = event.round ?? 1;
     let round = rounds.at(-1);
     if (!round || round.number !== number) {
       round = { number, label: game.i18n.format("TAVERN.Ui.Round", { round: number }), lines: [] };
       rounds.push(round);
     }
-    round.lines.push({ ...recapLine(event, gameUi, names), isNew: index >= firstNew });
+    round.lines.push({ ...recapLine(event, gameUi, names), isNew: index >= firstNew, secret: Boolean(event.gmOnly) });
   });
   return rounds;
 }

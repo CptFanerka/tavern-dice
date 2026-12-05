@@ -34,9 +34,11 @@ Both games have a rules page in the game (the **?** button).
   - *Sleight of Hand* — cheat once per game against the best passive Perception at the table.
     Get caught and everyone knows; the GM chooses the penalty.
   - *Reading the game* — an Intelligence check that gives you hints for the rest of the game.
-- **NPCs that play by themselves**, at the level of a novice, an amateur or a master — or by their dice set
-  check modifier. They "think" for a moment, and you watch their dice tumble before they land.
-  They may cheat too, once per game when things look bad (world setting).
+  - Checks use the D&D 5e roll dialog: advantage, disadvantage, a situational bonus (Bardic Inspiration,
+    Guidance), and whatever the system applies from the character sheet.
+- **NPCs, your way.** The GM plays an NPC by hand, or presses **Next** and the NPC makes its own move — at the
+  level of a novice, an amateur or a master, or by its dice set check modifier. Chosen per NPC when the
+  game starts: whether it cheats (never / sometimes / whenever it can). Only the GM sees a cheat attempt.
 - **Clear and quiet.** A game window with the dice and the score, and the whole game next to it, round by round;
   only a compact scoreboard in the chat; a soft dice sound only for the players of the game; giving up and an early end with all stakes
   returned.
@@ -68,7 +70,7 @@ Then enable **Tavern Dice** in your world (**Game Settings → Manage Modules**)
    Tip: select your token and target your opponents (**T**) first — the seats fill in by themselves.
 2. Pick a game, the points or rounds to win, and the players. Tick **Play for stakes** to bet.
 3. **Player:** your challenge goes to everyone involved; the game starts when all accept.
-   **GM:** seats anyone directly; for NPCs choose *GM plays by hand* or an auto-play level.
+   **GM:** seats anyone directly; for each NPC choose its level and cheating for the **Next** button.
 4. Play in the game window: click dice to select them, then use the buttons. The **flag** next to your name
    gives up (your stake stays in the pot); the GM's **stop** button ends the game and returns all stakes.
 
@@ -78,8 +80,6 @@ Then enable **Tavern Dice** in your world (**Game Settings → Manage Modules**)
 |---|---|---|
 | Zonk: points to win | 2000 | default for new games |
 | Dice poker: rounds to win | 2 | default for new games |
-| Allow auto-move | on | the "Auto-move" button for players |
-| Auto-play pause | 2 s | how long an NPC "thinks" before each move |
 | Roll animation | 0.9 s | how long dice tumble before a result |
 | Caught cheating | loses the turn | message only / loses the turn or hand / loses the game |
 | Reading the game: DC | 15 | |

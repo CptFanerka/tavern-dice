@@ -261,6 +261,12 @@
   background: color-mix(in srgb, var(--td-accent) 15%, transparent);
 }
 
+/* Seen only by the GM (a cheat attempt) */
+.tavern-dice .td-recent-line--secret {
+  font-style: italic;
+  opacity: 0.85;
+}
+
 /* Event lines: shared by the history column and the result on the chat card */
 
 .tavern-dice .td-recent {
@@ -426,6 +432,17 @@
 .tavern-dice .td-picker {
   position: relative;
   flex: 1 1 auto;
+}
+
+/* NPC level and cheating next to a seat: as wide as their text, the name field takes the rest */
+.tavern-dice .td-npc-style {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.tavern-dice .td-npc-style select {
+  width: auto;
 }
 
 .tavern-dice .td-picker-input {
