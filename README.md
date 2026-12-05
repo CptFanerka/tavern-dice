@@ -55,7 +55,7 @@ Both games have a rules page in the game (the **?** button).
 In Foundry: **Add-on Modules → Install Module**, paste this manifest URL and press **Install**:
 
 ```
-https://github.com/OWNER/tavern-dice/releases/latest/download/module.json
+https://github.com/CptFanerka/tavern-dice/releases/latest/download/module.json
 ```
 
 Then enable **Tavern Dice** in your world (**Game Settings → Manage Modules**).

@@ -56,7 +56,7 @@
 В Foundry: **Add-on Modules → Install Module**, вставьте ссылку на манифест и нажмите **Install**:
 
 ```
-https://github.com/OWNER/tavern-dice/releases/latest/download/module.json
+https://github.com/CptFanerka/tavern-dice/releases/latest/download/module.json
 ```
 
 Потом включите **Tavern Dice** в мире (**Game Settings → Manage Modules**).
