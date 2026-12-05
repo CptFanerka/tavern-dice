@@ -178,8 +178,8 @@
         "TokensHint": "Tip: select tokens on the scene before opening this dialog — they fill the seats.",
         "NothingFound": "Nothing found",
         "Twice": "{name} is already at the table. A character can take only one seat.",
-        "PlayManual": "GM plays by hand",
-        "PlayHint": "Who plays this seat. \"By proficiency\": no dice set — novice, proficient — amateur, expertise — master. Player characters are always played by their players."
+        "PlayManual": "By hand (GM)",
+        "PlayHint": "\"By proficiency\": novice without a dice set, amateur if proficient, master with expertise."
       },
       "Kept": "Set aside",
       "Forfeit": {
@@ -281,10 +281,11 @@
       "DeclinedBy": "{name} refused the stakes. Nothing was taken."
     },
     "Ai": {
-      "Proficiency": "Auto-play: by dice set proficiency",
-      "Novice": "Auto-play: novice",
-      "Average": "Auto-play: amateur",
-      "Expert": "Auto-play: master",
+      "Proficiency": "By proficiency",
+      "Novice": "Novice",
+      "Average": "Amateur",
+      "Expert": "Master",
+      "Group": "Auto-play",
       "Title": "How does {name} play?",
       "Level": "Skill"
     },

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2
+
+- The "Play dice" button no longer opens the dialog twice.
+- New game dialog: AI levels are named by level ("Novice", "Master") under an "Auto-play" group,
+  so the chosen level is visible in the narrow field; the AI hint is one short line instead of a tooltip.
+
 ## 0.12.1 — first public release
 
 - **Games:** Zonk (Kingdom Come: Deliverance scoring) and Dice Poker (The Witcher), with rules pages.

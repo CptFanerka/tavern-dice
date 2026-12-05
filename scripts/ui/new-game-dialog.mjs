@@ -65,15 +65,19 @@ export async function openNewGameDialog(previous = null) {
       ? t("TAVERN.Ui.Challenge.You")
       : game.i18n.format(isGM ? "TAVERN.Ui.NewGame.Seat" : "TAVERN.Ui.Challenge.Opponent", { number: isGM ? i + 1 : i });
     // GM: who plays this seat — the GM by hand, or auto-play at some level.
-    const playOptions = [
-      ["", "TAVERN.Ui.NewGame.PlayManual"],
+    // Level names go first so the narrow select shows them; "Auto-play" is the group heading.
+    const option = (value, key) =>
+      `<option value="${value}" ${(prefill[i]?.auto ?? "") === value ? "selected" : ""}>${esc(t(key))}</option>`;
+    const levels = [
       ["proficiency", "TAVERN.Ai.Proficiency"],
       ["novice", "TAVERN.Ai.Novice"],
       ["average", "TAVERN.Ai.Average"],
       ["expert", "TAVERN.Ai.Expert"]
-    ].map(([value, key]) => `<option value="${value}" ${(prefill[i]?.auto ?? "") === value ? "selected" : ""}>${esc(t(key))}</option>`).join("");
+    ].map(([value, key]) => option(value, key)).join("");
+    const playOptions = option("", "TAVERN.Ui.NewGame.PlayManual")
+      + `<optgroup label="${esc(t("TAVERN.Ai.Group"))}">${levels}</optgroup>`;
     const autoBox = isGM ? `
-        <select name="auto${i}" data-tooltip="${esc(t("TAVERN.Ui.NewGame.PlayHint"))}">${playOptions}</select>` : "";
+        <select name="auto${i}">${playOptions}</select>` : "";
     return `
     <div class="form-group">
       <label>${esc(label)}</label>
@@ -104,7 +108,7 @@ export async function openNewGameDialog(previous = null) {
   }).join("");
 
   const hints = isGM
-    ? [t("TAVERN.Ui.NewGame.Hint"), t("TAVERN.Ui.NewGame.TokensHint")]
+    ? [t("TAVERN.Ui.NewGame.Hint"), t("TAVERN.Ui.NewGame.PlayHint"), t("TAVERN.Ui.NewGame.TokensHint")]
     : [t("TAVERN.Ui.Challenge.Hint"), t("TAVERN.Ui.Challenge.TokensHint")];
 
   const content = `
