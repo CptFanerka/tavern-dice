@@ -1,0 +1,59 @@
+# Builds the module when a release is published on GitHub:
+#   1. runs the tests;
+#   2. writes the version (from the tag, e.g. v0.12.1 -> 0.12.1) and the download links into module.json;
+#   3. zips the module and attaches module.json + module.zip to the release.
+# Foundry installs and updates the module from:
+#   https://github.com/<owner>/<repo>/releases/latest/download/module.json
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: node --test tests/*.test.mjs
+
+      - name: Version and links in module.json
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          REPO="https://github.com/${GITHUB_REPOSITORY}"
+          jq --arg version "$VERSION" \
+             --arg url "$REPO" \
+             --arg manifest "$REPO/releases/latest/download/module.json" \
+             --arg download "$REPO/releases/download/${GITHUB_REF_NAME}/module.zip" \
+             '.version = $version
+              | .url = $url
+              | .manifest = $manifest
+              | .download = $download
+              | .readme = ($url + "#readme")
+              | .bugs = ($url + "/issues")
+              | .changelog = ($url + "/blob/main/CHANGELOG.md")' \
+             module.json > module.json.tmp
+          mv module.json.tmp module.json
+          cat module.json
+
+      - name: Build module.zip
+        run: |
+          FILES="module.json scripts lang templates styles README.md README.ru.md CHANGELOG.md"
+          if [ -f LICENSE ]; then FILES="$FILES LICENSE"; fi
+          zip -r module.zip $FILES
+
+      - name: Attach to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            module.json
+            module.zip

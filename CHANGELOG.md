@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.12.1 — first public release
+
+- **Games:** Zonk (Kingdom Come: Deliverance scoring) and Dice Poker (The Witcher), with rules pages.
+- **Challenges:** players challenge player characters or visible tokens; everyone has to accept.
+  The GM can also seat anyone directly.
+- **Stakes:** own gold and items per player, a shared agreement step before anything is taken,
+  winner takes the pot, coins paid with change, unlinked tokens bet from their own purse.
+  Give up (stake stays in the pot) or end the game as GM (all stakes returned).
+- **D&D 5e skills:** dice set rerolls (proficiency / expertise), cheating with Sleight of Hand against
+  passive Perception (penalty set by the GM), reading the game with Intelligence for hints.
+- **NPC auto-play:** novice, amateur, master, or by dice set proficiency; step by step with a pause and
+  tumbling dice.
+- **Interface:** game window, compact chat cards, "Last move" panel, dice sound for players,
+  dice tool in the token controls.
+- **Security:** all rolls and rules are handled on the GM's client.
+- **Languages:** English, Russian; new languages are one file — `node tools/i18n.mjs new <code> "<Name>"`,
+  checked automatically (docs/TRANSLATING.md).
+- **For developers:** game API for addon modules (docs/ADDONS.md).

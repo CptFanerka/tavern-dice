@@ -1,0 +1,469 @@
+/* Tavern Dice — shared values first, then components. All rules are scoped to .tavern-dice. */
+
+.tavern-dice {
+  --td-gap: 0.5rem;
+  --td-radius: 0.4rem;
+  --td-border-color: var(--color-border-light-tertiary, #7a7971);
+  --td-accent: #c9a227;
+  --td-good: #3f8f4f;
+  --td-bad: #b23a2e;
+  --td-die-size: 2.5rem;
+  --td-die-bg: #f4efe3;
+  --td-die-color: #1f1b16;
+}
+
+/* Layout */
+
+.tavern-dice .td-window,
+.tavern-dice .td-seats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-status {
+  margin: 0;
+  font-weight: bold;
+}
+
+.tavern-dice .td-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-status-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tavern-dice .td-pot {
+  margin: 0;
+}
+
+/* Stake dialog */
+.tavern-dice .td-bet-items {
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tavern-dice .td-bet-item {
+  display: flex;
+  align-items: center;
+  gap: var(--td-gap);
+  padding: 2px 0;
+}
+
+.tavern-dice .td-bet-item label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-bet-item img {
+  width: 24px;
+  height: 24px;
+  border: none;
+}
+
+.tavern-dice .td-bet-item input[type="number"] {
+  width: 4rem;
+}
+
+.td-bet-warning {
+  color: var(--td-bad, #b23a2e);
+  font-weight: bold;
+}
+
+/* Rules page */
+.tavern-dice.td-rules table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tavern-dice.td-rules td,
+.tavern-dice.td-rules th {
+  padding: 2px var(--td-gap);
+  border-bottom: 1px solid var(--td-border-color);
+  text-align: left;
+}
+
+.tavern-dice .td-hint {
+  margin: 0;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* Seats */
+
+.tavern-dice .td-seat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-gap);
+  padding: var(--td-gap);
+  border: 1px solid var(--td-border-color);
+  border-radius: var(--td-radius);
+}
+
+.tavern-dice .td-seat--current,
+.tavern-dice .td-seat--winner {
+  border-color: var(--td-accent);
+}
+
+.tavern-dice .td-seat--current {
+  box-shadow: 0 0 0 1px var(--td-accent);
+}
+
+.tavern-dice .td-seat--out {
+  opacity: 0.6;
+}
+
+.tavern-dice .td-seat-name {
+  display: flex;
+  align-items: center;
+  gap: var(--td-gap);
+  font-weight: bold;
+}
+
+/* Small square icon button (forfeit) */
+.tavern-dice .td-icon-button {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  line-height: 1;
+  font-size: 0.75rem;
+}
+
+/* Dice */
+
+.tavern-dice .td-dice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-die {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--td-die-size);
+  width: var(--td-die-size);
+  height: var(--td-die-size);
+  padding: 0;
+  border: 1px solid var(--td-border-color);
+  border-radius: var(--td-radius);
+  background: var(--td-die-bg);
+  color: var(--td-die-color);
+  font-size: 1.25rem;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.tavern-dice .td-die:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.tavern-dice .td-die--selectable {
+  cursor: pointer;
+}
+
+.tavern-dice .td-die--selected {
+  outline: 3px solid var(--td-accent);
+  outline-offset: 1px;
+}
+
+/* Seat header: name and buttons on the left, score on the right */
+.tavern-dice .td-seat-header {
+  display: flex;
+  align-items: center;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-seat-score {
+  margin-left: auto;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* Combinations set aside earlier this turn: a row under the dice, same chips as the selection */
+.tavern-dice .td-kept-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-combo--kept {
+  border-color: var(--td-border-color);
+  opacity: 0.85;
+}
+
+.tavern-dice .td-kept-total {
+  font-weight: bold;
+}
+
+.tavern-dice .td-die--mini {
+  --td-die-size: 1.1rem;
+  font-size: 0.7rem;
+  border-radius: calc(var(--td-radius) / 2);
+}
+
+/* "Last move" panel: what the latest request did, so a zonk or a lost round is hard to miss */
+
+.tavern-dice .td-recent {
+  padding: var(--td-gap);
+  border: 1px solid var(--td-border-color);
+  border-radius: var(--td-radius);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.tavern-dice .td-recent-title {
+  margin-bottom: 0.25rem;
+  font-size: 0.8em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.tavern-dice .td-recent-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--td-gap);
+  padding: 2px 0 2px var(--td-gap);
+  border-left: 3px solid transparent;
+}
+
+.tavern-dice .td-recent-line--good {
+  border-left-color: var(--td-good);
+  font-weight: bold;
+}
+
+.tavern-dice .td-recent-line--bad {
+  border-left-color: var(--td-bad);
+  color: var(--td-bad);
+  font-weight: bold;
+}
+
+.tavern-dice .td-recent-line--neutral {
+  border-left-color: var(--td-border-color);
+  font-weight: bold;
+}
+
+/* Dice and points of a line stay together; only the text before them may wrap */
+.tavern-dice .td-recent-tail {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.tavern-dice .td-recent-tail .td-recent-after {
+  margin-left: 0.25rem;
+}
+
+/* In the window the panel scrolls instead of growing the window */
+.tavern-dice .td-window .td-recent .td-lines {
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.tavern-dice .td-recent-after {
+  font-weight: bold;
+}
+
+/* Combinations of the current selection: dice + points, one chip each */
+
+.tavern-dice .td-combos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--td-gap);
+  border: 1px solid var(--td-accent);
+  border-radius: var(--td-radius);
+}
+
+.tavern-dice .td-combo-points {
+  margin-left: 2px;
+  font-weight: bold;
+}
+
+/* Tumbling dice: blank faces that rock and shimmer until the result arrives */
+
+@keyframes td-tumble {
+  0% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-7deg) translateY(-1.5px); }
+  50% { transform: rotate(5deg) translateY(0.5px); }
+  75% { transform: rotate(-3deg) translateY(-1px); }
+  100% { transform: rotate(0deg) translateY(0); }
+}
+
+@keyframes td-shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+
+.tavern-dice .td-die--rolling {
+  color: transparent;
+  background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
+  background-size: 200% 100%;
+  animation: td-tumble 0.4s ease-in-out infinite, td-shimmer 0.9s linear infinite;
+}
+
+.tavern-dice .td-die--rolling:nth-child(2n) {
+  animation-duration: 0.33s, 0.9s;
+  animation-direction: reverse, normal;
+}
+
+.tavern-dice .td-die--rolling:nth-child(3n) {
+  animation-duration: 0.47s, 0.9s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tavern-dice .td-die--rolling {
+    animation: none;
+  }
+}
+
+/* Skills row (smaller than the main buttons) and the analysis hint */
+.tavern-dice .td-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-skills button {
+  flex: 0 1 auto;
+  font-size: 0.85em;
+}
+
+.tavern-dice .td-die--hint {
+  outline: 2px dashed var(--td-good);
+  outline-offset: 1px;
+}
+
+.tavern-dice .td-hint--advice {
+  font-style: normal;
+}
+
+/* Buttons */
+
+.tavern-dice .td-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-controls button {
+  flex: 1 1 auto;
+}
+
+/* Text lists: game status lines */
+
+.tavern-dice .td-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+
+/* Character search in the "New game" dialog */
+
+.tavern-dice .td-picker {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+.tavern-dice .td-picker-input {
+  width: 100%;
+}
+
+.tavern-dice .td-picker-list {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--td-border-color);
+  border-radius: var(--td-radius);
+  /* Real colors are copied from the window and the input when the list opens (actor-picker.mjs);
+     these are fallbacks that follow Foundry's theme variables. */
+  background: var(--background, var(--color-cool-5, #0b0a13));
+  color: var(--color-text-primary, inherit);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.tavern-dice .td-picker-item,
+.tavern-dice .td-picker-empty {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--td-gap);
+  padding: 0.25rem var(--td-gap);
+}
+
+.tavern-dice .td-picker-item {
+  cursor: pointer;
+}
+
+.tavern-dice .td-picker-item:hover,
+.tavern-dice .td-picker-item--active {
+  background: rgba(201, 162, 39, 0.25);
+}
+
+.tavern-dice .td-picker-group,
+.tavern-dice .td-picker-empty {
+  opacity: 0.7;
+  font-size: 0.85em;
+}
+
+/* Chat card: compact scoreboard, latest move, folded history */
+
+.tavern-dice-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-gap);
+}
+
+.tavern-dice-card h3 {
+  margin: 0;
+}
+
+.tavern-dice .td-card-seat {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--td-gap);
+}
+
+.tavern-dice .td-card-seat--current,
+.tavern-dice .td-card-seat--winner {
+  font-weight: bold;
+}
+
+.tavern-dice .td-card-seat--out {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.tavern-dice .td-card-history summary {
+  cursor: pointer;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+

@@ -1,0 +1,320 @@
+{
+  "TAVERN": {
+    "Title": "Tavern Dice",
+    "Settings": {
+      "AllowAutoPlay": {
+        "Name": "Allow auto-play",
+        "Hint": "Show the button that makes the best move automatically."
+      },
+      "ZonkTargetScore": {
+        "Name": "Zonk: target score",
+        "Hint": "Default for new games of Zonk; can be changed when a game starts."
+      },
+      "PokerRoundsToWin": {
+        "Name": "Dice poker: rounds to win",
+        "Hint": "Default for new games of dice poker; can be changed when a game starts."
+      },
+      "AutoMoveDelay": {
+        "Name": "Auto-play pause (ms)",
+        "Hint": "How long an NPC with auto-play \"thinks\" before each move, so players can follow. 0 = instant."
+      },
+      "DiceVolume": {
+        "Name": "Dice sound volume",
+        "Hint": "Only you hear it, and only in games you play. 0 = off."
+      },
+      "RollAnimation": {
+        "Name": "Roll animation (ms)",
+        "Hint": "How long dice tumble before the result of a roll appears. 0 = instant."
+      },
+      "CheatPenalty": {
+        "Name": "Caught cheating",
+        "Hint": "What happens to a player caught cheating.",
+        "Message": "Only a message (role-play the rest)",
+        "Turn": "Loses the turn (Zonk) / the hand (poker)",
+        "Game": "Loses the game (the stake goes to the winner)"
+      },
+      "AnalysisDC": {
+        "Name": "Reading the game: DC",
+        "Hint": "Difficulty of the Intelligence check that gives hints for a game."
+      }
+    },
+    "Die": {
+      "Joker": "Devil's head"
+    },
+    "Event": {
+      "Win": "{player} wins the game!",
+      "Forfeit": "{player} gives up.",
+      "Cancelled": "The GM ended the game."
+    },
+    "Error": {
+      "GameOver": "The game is already over.",
+      "NotYourTurn": "It is not your turn.",
+      "ActionNotAllowed": "You can't do that right now.",
+      "PlayerCount": "This game needs {min}–{max} players.",
+      "Stale": "The game has already moved on. Look at the card and try again.",
+      "NotYourSeat": "You can't make moves for this player.",
+      "NoGM": "A GM must be online to play.",
+      "Unexpected": "Something went wrong. The GM's console has details.",
+      "UnknownActor": "Character not found.",
+      "NoGame": "No running game found.",
+      "AutoPlayDisabled": "Auto-play is turned off in this world.",
+      "AlreadyForfeited": "This player has already given up.",
+      "OnlyGM": "Only the GM can do that."
+    },
+    "Zonk": {
+      "Title": "Zonk",
+      "Combo": {
+        "Single": "Single {face}",
+        "Kind": "{count} of a kind: {face}",
+        "StraightLow": "Partial straight 1–5",
+        "StraightHigh": "Partial straight 2–6",
+        "StraightFull": "Full straight 1–6"
+      },
+      "Event": {
+        "Roll": "{player} rolls: {faces}",
+        "Keep": "{player} sets aside {combos} (+{points})",
+        "HotDice": "{player} used all six dice — six fresh dice!",
+        "Zonk": "Zonk! {player} loses {lost} points.",
+        "Bank": "{player} banks {points} points. Total: {total}",
+        "ZonkEmpty": "Zonk! {player}: nothing scores.",
+        "Penalty": "{player} is penalised: loses {lost} points and the turn."
+      },
+      "Error": {
+        "InvalidSelection": "Every die you set aside must score."
+      },
+      "Describe": {
+        "Score": "{player}: {score} / {target}",
+        "Turn": "{player} — this turn: {points}, on the table: {faces}"
+      },
+      "Ui": {
+        "Roll": "Roll",
+        "KeepRoll": "Set aside & roll",
+        "KeepBank": "Set aside & bank",
+        "Selection": "This turn would be {total}.",
+        "SelectHint": "Click the dice you want to set aside.",
+        "AcceptZonk": "Zonk — pass the turn",
+        "ZonkPreview": "Zonk! Nothing scores. Accept it (the turn's {lost} points are lost) or use a skill."
+      },
+      "Option": {
+        "TargetScore": "Points to win"
+      },
+      "Recap": {
+        "Roll": "{player} rolls",
+        "Keep": "{player} sets aside",
+        "Bank": "{player} banks",
+        "Zonk": "Zonk! {player}"
+      },
+      "Rules": "<h3>Goal</h3><p>Be the first to reach the target score (chosen when the game starts).</p>\n<h3>A turn</h3><ol>\n<li>Roll six dice.</li>\n<li>Set aside at least one scoring combination from this roll. Every die you set aside must score.</li>\n<li>Then choose: <b>roll</b> the remaining dice and risk it for more, or <b>bank</b> this turn's points and pass the turn.</li>\n</ol>\n<p><b>Zonk:</b> if a roll has no scoring combination, all points of this turn are lost and the turn passes.</p>\n<p><b>Hot dice:</b> if all six dice are set aside, roll all six again — the turn's points are kept.</p>\n<p>If a roll has nothing scoring, the dice stay on the table: you may use a skill, or press \"Zonk — pass the turn\".</p>\n<h3>Combinations</h3>\n<table>\n<tr><td>Single 1</td><td>100</td></tr>\n<tr><td>Single 5</td><td>50</td></tr>\n<tr><td>Three 1s</td><td>1000</td></tr>\n<tr><td>Three of a kind (2–6)</td><td>face × 100</td></tr>\n<tr><td>Four, five, six of a kind</td><td>each extra die doubles the three of a kind</td></tr>\n<tr><td>1-2-3-4-5</td><td>500</td></tr>\n<tr><td>2-3-4-5-6</td><td>750</td></tr>\n<tr><td>1-2-3-4-5-6</td><td>1500</td></tr>\n</table>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — dice set proficiency: reroll one selected die of your roll (once per game, twice with expertise).</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n</ul>"
+    },
+    "Poker": {
+      "Title": "Dice Poker",
+      "Hand": {
+        "nothing": "Nothing",
+        "pair": "Pair",
+        "twoPairs": "Two pairs",
+        "three": "Three of a kind",
+        "straightLow": "Small straight",
+        "straightHigh": "Big straight",
+        "fullHouse": "Full house",
+        "four": "Four of a kind",
+        "five": "Five of a kind"
+      },
+      "Event": {
+        "Roll": "{player} rolls: {faces} — {hand}",
+        "Reroll": "{player} rerolls {count} dice: {faces} — {hand}",
+        "Stand": "{player} stands with {hand}",
+        "RoundWin": "Round {round} goes to {player} with {hand}",
+        "RoundTie": "Round {round} is a tie: {hand}",
+        "Penalty": "{player} is penalised: this hand counts as nothing."
+      },
+      "Error": {
+        "InvalidSlots": "Choose dice from your own hand."
+      },
+      "Describe": {
+        "Round": "Round {round} (first to {toWin} wins)",
+        "Seat": "{player} — rounds won: {won}; {faces} — {hand}",
+        "SeatNoDice": "{player} — rounds won: {won}"
+      },
+      "Ui": {
+        "Roll": "Roll",
+        "Reroll": "Reroll selected",
+        "Stand": "Stand",
+        "Selection": "Dice to reroll: {count}",
+        "SelectHint": "Click the dice you want to reroll, or stand."
+      },
+      "Option": {
+        "RoundsToWin": "Rounds to win"
+      },
+      "Recap": {
+        "Roll": "{player} rolls",
+        "Reroll": "{player} rerolls {count}",
+        "Stand": "{player} stands",
+        "RoundWin": "Round {round} goes to {player}"
+      },
+      "Rules": "<h3>Goal</h3><p>Be the first to win the chosen number of rounds.</p>\n<h3>A round</h3><ol>\n<li>Everyone in turn rolls five dice.</li>\n<li>Then everyone may reroll any of their dice once — or stand.</li>\n<li>The strongest hand wins the round. A tie gives nobody a point.</li>\n</ol>\n<p>Who starts the round goes around the table.</p>\n<h3>Hands (weakest to strongest)</h3>\n<table>\n<tr><td>Nothing</td><td>no pair, no straight</td></tr>\n<tr><td>Pair</td><td>two of a kind</td></tr>\n<tr><td>Two pairs</td><td>two different pairs</td></tr>\n<tr><td>Three of a kind</td><td>three of a kind</td></tr>\n<tr><td>Small straight</td><td>1-2-3-4-5</td></tr>\n<tr><td>Big straight</td><td>2-3-4-5-6</td></tr>\n<tr><td>Full house</td><td>three of a kind and a pair</td></tr>\n<tr><td>Four of a kind</td><td>four of a kind</td></tr>\n<tr><td>Five of a kind</td><td>five of a kind</td></tr>\n</table>\n<p>Equal hands are compared by the dice of the hand (higher wins), then by the other dice from high to low.</p>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — dice set proficiency: reroll one selected die of your roll (once per game, twice with expertise).</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n</ul>"
+    },
+    "Card": {
+      "Finished": "The game is over.",
+      "History": "History",
+      "Cancelled": "The game was ended early. Stakes were returned."
+    },
+    "Ui": {
+      "Open": "Open game",
+      "AutoMove": "Auto-move",
+      "YourMove": "Your move: {player}",
+      "WaitingFor": "Waiting for {player}…",
+      "You": "you",
+      "NewGame": {
+        "Title": "New dice game",
+        "Game": "Game",
+        "Seat": "Player {number}",
+        "Hint": "A character owned by a player is played by that player. Other characters are played by the GM, by hand or with auto-play.",
+        "Start": "Start",
+        "NeedTwo": "Choose at least two players.",
+        "Search": "Start typing a name…",
+        "GroupPlayer": "Player character",
+        "GroupScene": "On this scene",
+        "NotFound": "Character \"{name}\" not found. Pick a name from the suggestions.",
+        "TokensHint": "Tip: select tokens on the scene before opening this dialog — they fill the seats.",
+        "NothingFound": "Nothing found",
+        "Twice": "{name} is already at the table. A character can take only one seat.",
+        "PlayManual": "GM plays by hand",
+        "PlayHint": "Who plays this seat. \"By proficiency\": no dice set — novice, proficient — amateur, expertise — master. Player characters are always played by their players."
+      },
+      "Kept": "Set aside",
+      "Forfeit": {
+        "Title": "Give up?",
+        "Question": "{player} gives up and leaves the game. Their stake stays in the pot for the winner. This can't be undone.",
+        "Button": "Give up"
+      },
+      "Forfeited": "out of the game",
+      "PlayButton": "Play dice",
+      "Challenge": {
+        "Title": "Challenge to a dice game",
+        "You": "Your character",
+        "Opponent": "Opponent {number}",
+        "Send": "Challenge",
+        "Sent": "Challenge sent. The game starts when everyone accepts.",
+        "NeedBoth": "Choose your character and at least one opponent.",
+        "Hint": "You can challenge other players' characters and anyone whose token you see on this scene. They have to accept first.",
+        "TokensHint": "Tip: select your token and target opponents (T) before opening — they fill in by themselves."
+      },
+      "LastMove": "Last move",
+      "NpcMoving": "{player} is moving…",
+      "Rules": "Rules",
+      "NoRules": "This game has no rules page.",
+      "Close": "Close",
+      "EndGame": {
+        "Button": "End the game and return the stakes",
+        "Title": "End the game?",
+        "Question": "The game ends now with no winner. Everyone gets back what they bet."
+      }
+    },
+    "Invite": {
+      "Title": "Challenge: {game}",
+      "Text": "{player} challenges you to a game of {game}.",
+      "Answer": {
+        "Challenger": "challenges",
+        "Accepted": "accepted",
+        "Declined": "declined",
+        "Waiting": "waiting for an answer"
+      },
+      "Button": {
+        "Accept": "Accept for {name}",
+        "AcceptAuto": "Accept for {name} (auto-play)",
+        "Decline": "Decline for {name}",
+        "Cancel": "Withdraw the challenge"
+      },
+      "Status": {
+        "pending": "Waiting for answers.",
+        "started": "Everyone accepted — the game has started.",
+        "declined": "The challenge was declined.",
+        "cancelled": "The challenge was withdrawn.",
+        "failed": "The game didn't start.",
+        "confirming": "All stakes are in. Everyone has to agree to them before the game starts."
+      },
+      "Error": {
+        "NotPending": "This challenge is no longer open.",
+        "AlreadyAnswered": "This seat has already answered.",
+        "SameCharacter": "A character can sit at the table only once.",
+        "NotYourCharacter": "You can only play your own character.",
+        "NotReachable": "You can't challenge {name}: they are not a player character and not visible on your scene.",
+        "UseChallenge": "Players start games by challenging others."
+      },
+      "TextGM": "The GM invites you to a game of {game}."
+    },
+    "Bet": {
+      "HintPlayer": "Everyone puts in their own stake — any gold, any items — when they accept. The winner takes it all.",
+      "HintGM": "A game for stakes becomes a challenge: players accept and choose their stakes; you answer for NPCs.",
+      "Title": "Stake: {name}",
+      "ItemsTitle": "Items you put in (optional)",
+      "NoItems": "No items that can be bet.",
+      "Confirm": "Confirm",
+      "Pot": "Pot",
+      "Gp": "gp",
+      "Paid": "paid out",
+      "Refunded": "returned",
+      "Error": {
+        "NoGold": "{name} doesn't have {gold} gp.",
+        "NoItem": "{name} no longer has {item}."
+      },
+      "Event": {
+        "PaidGold": "{player} takes {gold} gp",
+        "PaidItems": "{player} takes {items}",
+        "PaidGoldItems": "{player} takes {gold} gp and {items}",
+        "RefundedGold": "{player} gets back {gold} gp",
+        "RefundedItems": "{player} gets back {items}",
+        "RefundedGoldItems": "{player} gets back {gold} gp and {items}"
+      },
+      "PlayForStakes": "Play for stakes (gold and items)",
+      "YourGold": "Your gold (gp)",
+      "Purse": "you have {purse} gp in coins",
+      "InviteLine": "A game for stakes — the winner takes the whole pot.",
+      "OthersPut": "Already in: {list}",
+      "Agreed": "agrees",
+      "AgreeFor": "Agree for {name}",
+      "RefuseFor": "Refuse for {name}",
+      "ConfirmTitle": "Stakes — {name}",
+      "ConfirmText": "Here is what everyone bets. The winner takes it all. Do you agree?",
+      "Agree": "Agree",
+      "Refuse": "Refuse",
+      "DeclinedBy": "{name} refused the stakes. Nothing was taken."
+    },
+    "Ai": {
+      "Proficiency": "Auto-play: by dice set proficiency",
+      "Novice": "Auto-play: novice",
+      "Average": "Auto-play: amateur",
+      "Expert": "Auto-play: master",
+      "Title": "How does {name} play?",
+      "Level": "Skill"
+    },
+    "Skill": {
+      "Reroll": "Reroll",
+      "RerollHint": "Dice set proficiency: reroll the one selected die.",
+      "Cheat": "Cheat",
+      "CheatHint": "Sleight of Hand against the best passive Perception at the table: turn the selected die to any face. Once per game.",
+      "Analyze": "Read the game",
+      "AnalyzeHint": "Intelligence + dice set proficiency: on success you get hints for the rest of the game. Once per game.",
+      "CheatTitle": "Cheat",
+      "CheatQuestion": "Turn the selected die to:",
+      "AnalyzeFlavor": "Reading the game (DC {dc})",
+      "CheatFlavor": "Sleight of Hand (against passive Perception {dc})",
+      "Hint": {
+        "KeepRoll": "Advice: set aside the marked dice and roll on.",
+        "KeepBank": "Advice: set aside the marked dice and bank.",
+        "Reroll": "Advice: reroll the marked dice.",
+        "Stand": "Advice: stand."
+      },
+      "Event": {
+        "Reroll": "{player} rerolls a die",
+        "Caught": "{player} is caught cheating!",
+        "Analyze": "{player} studies the dice."
+      },
+      "Error": {
+        "Used": "Already used in this game.",
+        "PickDie": "Select exactly one die of your roll first.",
+        "NoRerolls": "No rerolls left."
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "tavern-dice",
+  "title": "Tavern Dice",
+  "description": "Dice games at the tavern table for D&D 5e: Zonk (Kingdom Come: Deliverance rules) and Dice Poker (The Witcher). Challenges, stakes in gold and items, dice set proficiency, Sleight of Hand cheating, NPCs that play by themselves.",
+  "version": "0.12.1",
+  "authors": [
+    {
+      "name": "Нерка"
+    }
+  ],
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "compatibility": {
+          "minimum": "5.2.5",
+          "verified": "5.3.3"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/tavern-dice.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "ru",
+      "name": "Русский",
+      "path": "lang/ru.json"
+    }
+  ],
+  "socket": true
+}
