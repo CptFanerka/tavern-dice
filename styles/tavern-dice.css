@@ -348,9 +348,11 @@
   font-size: 0.85em;
 }
 
+/* Advice from reading the game: an inner green ring and tint. The outline stays free for
+   .td-die--selected, so a hinted die still shows when the player picks it. */
 .tavern-dice .td-die--hint {
-  outline: 2px dashed var(--td-good);
-  outline-offset: 1px;
+  box-shadow: inset 0 0 0 3px var(--td-good);
+  background: color-mix(in srgb, var(--td-good) 18%, var(--td-die-bg));
 }
 
 .tavern-dice .td-hint--advice {
