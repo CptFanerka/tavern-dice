@@ -124,6 +124,7 @@ async function openStakesPopup(message, invite, seat) {
     position: { width: 460 },
     content,
     rejectClose: false,
+    classes: ["tavern-dice", "td-skin", "td-app"],
     buttons: [
       { action: "agree", label: "TAVERN.Bet.Agree", icon: "fas fa-check", default: true },
       { action: "refuse", label: "TAVERN.Bet.Refuse", icon: "fas fa-xmark" }

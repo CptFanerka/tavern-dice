@@ -7,6 +7,17 @@ import { DEFAULT_RULES, DEFAULT_TARGET_SCORE } from "../games/zonk/rules.mjs";
 
 export function registerSettings() {
   // Setting names and hints are localization keys; Foundry translates them itself.
+  // How long an NPC "thinks" before it moves by itself ("auto" next to "Next").
+  game.settings.register(MODULE_ID, "autoMoveDelay", {
+    name: "TAVERN.Settings.AutoMoveDelay.Name",
+    hint: "TAVERN.Settings.AutoMoveDelay.Hint",
+    scope: "world",
+    config: true,
+    type: Number,
+    range: { min: 0, max: 5000, step: 250 },
+    default: 2000
+  });
+
   game.settings.register(MODULE_ID, "rollAnimation", {
     name: "TAVERN.Settings.RollAnimation.Name",
     hint: "TAVERN.Settings.RollAnimation.Hint",

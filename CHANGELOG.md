@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.15.6
+
+- The winner stands out: their scoreboard chip (poker: their row) turns gold, and the table shows
+  a gold "X wins" plate.
+- Dice poker, game over: no more "waiting for their turn"; hands are shown as final.
+
+## 0.15.5
+
+- "NPCs move by themselves" is a brass switch now, and checkboxes in the module's windows (stakes, items) are
+  drawn in the tavern style instead of the Foundry theme's.
+
+## 0.15.4
+
+- **The pot unfolds.** The pot on the scoreboard (poker: in the bar above the table) shows the gold and how many
+  items; click it and a panel slides out under the scoreboard: who put in what (gold, items with their pictures)
+  and the total. Click again, or the arrow on the panel, to fold it.
+- **"Give up" is back** — as a button in the abilities row, for your own seat (and for the GM on an NPC's turn).
+  It had slipped out of sight next to long names.
+
+## 0.15.3
+
+- Fixed: in the module's dialogs (NPC behaviour, stakes, confirmations) labels and hints took the Foundry theme's
+  dark text color and were unreadable on the wood. Inside these windows Foundry's theme colors are now ours.
+- Dialog buttons show the icon and the label on one line.
+
+## 0.15.2
+
+- Fixed: big dice on the table were blank in Foundry. Pips are now drawn as the die's own background, and the
+  selection (✓ / ↻) and advice (✦) marks by CSS — nothing inside the die button that a theme could hide.
+
+## 0.15.1
+
+- **NPCs move by themselves again**, if the GM wants: a "NPCs move by themselves" box next to the game's buttons.
+  They press "Next" on their own after a pause (world setting "NPC pause", 2 s); it can be switched off any time.
+- NPCs always play at their own dice skill; the novice / amateur / master choice is gone (cheating stays).
+- The rules window has a fixed height and scrolls.
+- The stake dialog and the other small dialogs (confirmations, cheating, NPC behaviour) use the tavern look.
+- The pot shows gold and items ("1 gp" with "+ Arrow" under it; all of it in the tooltip).
+- Header: "Rules" and, for the GM, "End game" as plain buttons; the "⋯" menu that would not close is gone.
+- Fixed: big dice showed no pips in some themes (theme button colors); tumbling dice were see-through;
+  the advice mark overlapped the selection mark of the die next to it (it now sits under the die);
+  the first round token was squashed.
+
 ## 0.15.0
 
 - **New look** for the game window and the "New game" dialog — dark wood, aged brass, ivory dice, green felt —

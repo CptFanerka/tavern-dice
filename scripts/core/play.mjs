@@ -64,6 +64,7 @@ export async function forfeit({ messageId, seat } = {}) {
   }
   const confirmed = await foundry.applications.api.DialogV2.confirm({
     window: { title: "TAVERN.Ui.Forfeit.Title" },
+    classes: ["tavern-dice", "td-skin", "td-app"],
     content: `<p>${escapeHtml(game.i18n.format("TAVERN.Ui.Forfeit.Question", { player: seatInfo.name }))}</p>`,
     rejectClose: false
   });

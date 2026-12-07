@@ -9,14 +9,14 @@
 import { MODULE_ID, REQUEST_FAILED_HOOK, JOKER } from "../core/constants.mjs";
 import { getGame } from "../core/registry.mjs";
 import { getSession } from "../core/chat.mjs";
-import { requestAction, requestEndGame, requestSkill } from "../core/sockets.mjs";
+import { requestAction, requestEndGame, requestSkill, requestAutoNext } from "../core/sockets.mjs";
 import { potGold, potIsEmpty } from "../core/stakes.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import { canControlSeat, canForfeitSeat, autoSeatToMove, movePreview } from "../core/session.mjs";
 import { skillsOf, supportsDiceSkills } from "../core/skills.mjs";
 import { localizeMessage, describeFace } from "../core/i18n.mjs";
 import { autoMove, canUseAutoMove, forfeit } from "../core/play.mjs";
-import { dieIconHtml } from "./die-icon.mjs";
+import { dieIconHtml, dieFaceClass } from "./die-icon.mjs";
 import { openRules } from "./rules.mjs";
 import { recapLine, dieView, seatScore } from "./recap.mjs";
 import { rollSkillCheck } from "./checks.mjs";
@@ -45,6 +45,8 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       rules: GameWindow.#onRules,
       endGame: GameWindow.#onEndGame,
       toggleJournal: GameWindow.#onToggleJournal,
+      toggleAutoNext: GameWindow.#onToggleAutoNext,
+      toggleBank: GameWindow.#onToggleBank,
       skillReroll: GameWindow.#onSkillReroll,
       skillCheat: GameWindow.#onSkillCheat,
       skillAnalyze: GameWindow.#onSkillAnalyze
@@ -64,6 +66,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     this.messageId = messageId;
     this.journalOpen = journalOpen;
+    this.bankOpen = false; // the pot's details, folded under the scoreboard
     this.selection = new Set();
     this.selectionVersion = null; // selection is reset whenever the game moves on
     this.pending = false;         // a request is on its way to the GM: buttons are locked
@@ -84,30 +87,26 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return game.i18n.format("TAVERN.Ui.WindowTitle", { game: name });
   }
 
-  /** The "⋯" menu: end the game (GM), show or hide the journal. */
-  _getHeaderControls() {
-    const controls = super._getHeaderControls();
-    const session = getSession(game.messages.get(this.messageId));
-    if (game.user.isGM && session?.status === "active") {
-      controls.push({ action: "endGame", icon: "fas fa-stop", label: "TAVERN.Ui.EndGame.Button" });
-    }
-    controls.push({ action: "toggleJournal", icon: "fas fa-book-open", label: "TAVERN.Ui.Journal.Toggle" });
-    return controls;
-  }
-
-  /** A visible "Rules" link in the header, next to the menu. */
+  /**
+   * Header buttons as plain text links: "Rules" for everyone, "End game" for the GM. No "⋯" menu:
+   * everything it would hold is visible (the journal has its own button on the board).
+   */
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
     const header = this.window?.header ?? this.element?.querySelector(".window-header");
-    if (!header || header.querySelector(".td-header-rules")) return;
-    const rules = document.createElement("button");
-    rules.type = "button";
-    rules.className = "header-control td-header-rules";
-    rules.dataset.action = "rules";
-    rules.textContent = game.i18n.localize("TAVERN.Ui.Rules");
-    const before = this.window?.controls ?? header.querySelector('[data-action="toggleControls"]') ?? this.window?.close;
-    if (before?.parentElement === header) header.insertBefore(rules, before);
-    else header.append(rules);
+    if (!header || header.querySelector(".td-header-link")) return;
+    const before = this.window?.close ?? header.querySelector('[data-action="close"]');
+    const add = (action, labelKey, extraClass = "") => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `header-control td-header-link ${extraClass}`.trim();
+      button.dataset.action = action;
+      button.textContent = game.i18n.localize(labelKey);
+      if (before?.parentElement === header) header.insertBefore(button, before);
+      else header.append(button);
+    };
+    if (game.user.isGM) add("endGame", "TAVERN.Ui.EndGame.Button", "td-header-end");
+    add("rules", "TAVERN.Ui.Rules");
   }
 
   async _prepareContext(options) {
@@ -190,7 +189,9 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
             ...seat,
             dice: diceOf(index),
             tokens: Array.from({ length: seat.scoreOf ?? 0 }, (_, i) => ({ won: i < (seat.scoreValue ?? 0) })),
-            status: panel?.status ? t(panel.status) : "",
+            // "You · Rerolling": who you are goes with the status, so a long name keeps its room.
+            status: [seat.isMine ? game.i18n.localize("TAVERN.Ui.You") : "", panel?.status ? t(panel.status) : ""]
+              .filter(Boolean).join(" · "),
             hand: panel?.hand ? t(panel.hand) : "",
             handCaption: panel?.hand && panel?.handCaption ? t(panel.handCaption) : ""
           };
@@ -202,7 +203,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const pot = potView(session.pot);
     const infoBar = layout === "rows" ? {
       round: game.i18n.format("TAVERN.Ui.Round", { round: info?.round ?? session.round ?? 1 }),
-      pot: pot ? potText(pot) : "",
+      pot: pot ? potShort(pot) : null,
       goal: info?.goal ? t(info.goal) : ""
     } : null;
 
@@ -242,15 +243,18 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     actions.sort((a, b) => Number(a.primary) - Number(b.primary));
 
     return {
+      canEndGame: active && game.user.isGM,
       layout,
       gameClass: `td-game--${String(session.gameId).replace(/[^a-z0-9-]/giu, "-")}`,
       journalOpen: this.journalOpen,
+      bank: bankPanel(session, this.bankOpen),
       scoreboard,
       infoBar,
       table: {
         ...table,
         label,
         busy: npcMoving !== null,
+        won: session.status === "finished" && (session.winners ?? []).length > 0,
         instruction,
         news: active ? tableNews(session, gameUi, names) : null,
         combos: previewCombos.map(combo => ({ dice: combo.faces.map(miniDieHtml).join(""), points: combo.points })),
@@ -262,6 +266,9 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       actions,
       showNext: canAct && canUseAutoMove(session),
       nextDisabled: this.pending,
+      // GM: let NPCs press "Next" by themselves, in the background (shown while there are NPCs at the table).
+      autoNext: game.user.isGM && active && session.seats.some(s => s.userId === null && !s.forfeited)
+        ? { on: Boolean(session.autoNext) } : null,
       abilities: abilitiesView(session, gameDef, { canAct, current, oneDie: selection.length === 1, pending: this.pending }),
       journal: this.journalOpen ? historyByRound(session, gameUi, names) : []
     };
@@ -270,6 +277,9 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Keep the newest journal line in view. Tumbling dice are pure CSS (blank faces). */
   _onRender(context, options) {
     super._onRender?.(context, options);
+    // "End game" only while the game is running.
+    const end = this.element?.querySelector(".td-header-end");
+    if (end) end.hidden = !context.canEndGame;
     const journal = this.element?.querySelector(".td-journal-scroll");
     if (journal) journal.scrollTop = journal.scrollHeight;
   }
@@ -306,6 +316,17 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     await autoMove({ messageId: this.messageId });
   }
 
+  /** Unfold or fold the pot's details (who put what in). */
+  static #onToggleBank() {
+    this.bankOpen = !this.bankOpen;
+    this.render();
+  }
+
+  /** GM: NPCs move by themselves (or stop doing so). */
+  static async #onToggleAutoNext(event, target) {
+    await requestAutoNext({ messageId: this.messageId, on: target.checked });
+  }
+
   /** Show or hide the journal column; the window grows or shrinks by its width. */
   static #onToggleJournal() {
     this.journalOpen = !this.journalOpen;
@@ -326,7 +347,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const slot = [...this.selection][0];
     const face = await foundry.applications.api.DialogV2.wait({
       window: { title: "TAVERN.Skill.CheatTitle", icon: "fas fa-hand-sparkles" },
-      classes: ["tavern-dice", "td-skin"],
+      classes: ["tavern-dice", "td-skin", "td-app"],
       content: `<p>${escapeHtml(game.i18n.localize("TAVERN.Skill.CheatQuestion"))}</p>`,
       rejectClose: false,
       buttons: [1, 2, 3, 4, 5, 6].map(value => ({ action: String(value), label: String(value) }))
@@ -358,6 +379,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onEndGame() {
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: "TAVERN.Ui.EndGame.Title" },
+      classes: ["tavern-dice", "td-skin", "td-app"],
       content: `<p>${escapeHtml(game.i18n.localize("TAVERN.Ui.EndGame.Question"))}</p>`,
       rejectClose: false
     });
@@ -424,13 +446,40 @@ function seatView(session, gameUi, index, { active, current, canAct }) {
 /** The middle box of the scoreboard: the pot, or what wins the game when nothing is bet. */
 function centerBox(session) {
   const pot = potView(session.pot);
-  if (pot) return { label: game.i18n.localize("TAVERN.Bet.Pot"), value: potText(pot), tooltip: pot.items, note: pot.settledLabel };
-  return { label: game.i18n.localize("TAVERN.Ui.RoundShort"), value: String(session.round ?? 1), tooltip: "", note: "" };
+  if (pot) return { label: game.i18n.localize("TAVERN.Bet.Pot"), ...potShort(pot), button: true, note: pot.settledLabel };
+  return { label: game.i18n.localize("TAVERN.Ui.RoundShort"), value: String(session.round ?? 1), items: "", button: false, note: "" };
 }
 
-function potText(pot) {
-  if (pot.gold) return `${formatNumber(pot.gold)} ${game.i18n.localize("TAVERN.Bet.Gp")}${pot.items ? " +" : ""}`;
-  return pot.items;
+/** The pot in a few characters: the gold, and how many items (the details open on click). */
+function potShort(pot) {
+  const gold = pot.gold ? `${formatNumber(pot.gold)} ${game.i18n.localize("TAVERN.Bet.Gp")}` : "";
+  const items = pot.itemCount ? game.i18n.format("TAVERN.Bet.ItemsCount", { count: pot.itemCount }) : "";
+  return { value: gold || items, items: gold ? items : "" };
+}
+
+/**
+ * The pot unfolded: what each player put in (gold, items with their pictures), and the total.
+ * Null when nothing is at stake or the panel is folded.
+ */
+function bankPanel(session, open) {
+  const pot = session.pot;
+  if (!open || !pot || potIsEmpty(pot)) return null;
+  const gp = game.i18n.localize("TAVERN.Bet.Gp");
+  const rows = session.seats.map((seat, index) => ({
+    name: seat.name,
+    initial: initialOf(seat.name),
+    img: portraitOf(seat.actorId),
+    gold: pot.gold?.[index] ? `${formatNumber(pot.gold[index])} ${gp}` : "",
+    items: pot.items.filter(item => item.seat === index)
+      .map(item => ({ name: item.name, img: item.img, quantity: item.quantity > 1 ? `×${item.quantity}` : "" }))
+  })).filter(row => row.gold || row.items.length);
+  const view = potView(pot);
+  return {
+    rows,
+    total: [view.gold ? `${formatNumber(view.gold)} ${gp}` : "", view.itemCount ? game.i18n.format("TAVERN.Bet.ItemsCount", { count: view.itemCount }) : ""]
+      .filter(Boolean).join(" + "),
+    settled: view.settledLabel
+  };
 }
 
 /**
@@ -459,6 +508,10 @@ function abilitiesView(session, gameDef, { canAct, current, oneDie, pending }) {
     });
   }
   const analysis = { true: "active", false: "failed", null: "ready" }[String(skills.analyzed)] ?? "ready";
+  const forfeit = canForfeitSeat(session.seats[seat], game.user) ? {
+    action: "forfeit", seat, icon: "fa-flag", label: t("TAVERN.Ui.Forfeit.Button"), state: "danger",
+    disabled: pending, tooltip: t("TAVERN.Ui.Forfeit.Hint")
+  } : null;
   list.push({
     action: "skillAnalyze", icon: analysis === "active" ? "fa-brain" : "fa-magnifying-glass",
     label: t("TAVERN.Skill.Analyze"),
@@ -468,6 +521,7 @@ function abilitiesView(session, gameDef, { canAct, current, oneDie, pending }) {
     tooltip: analysis === "active" ? t("TAVERN.Skill.AnalyzeActive")
       : analysis === "failed" ? t("TAVERN.Skill.AnalyzeFailed") : t("TAVERN.Skill.AnalyzeHint")
   });
+  if (forfeit) list.push(forfeit);
   return list;
 }
 
@@ -489,13 +543,13 @@ function dieButtonHtml({ slot, face, clickable = false, selected = false, hinted
     clickable ? "td-die--selectable" : "",
     selected ? `td-die--selected td-die--mark-${mark}` : "",
     hinted ? "td-die--hint" : "",
-    rolling ? "td-die--rolling" : ""].filter(Boolean).join(" ");
+    rolling ? "td-die--rolling" : dieFaceClass(face)].filter(Boolean).join(" ");
   const tooltip = rolling || face === null ? "" : describeFace(face);
-  const markIcon = mark === "reroll" ? "fa-rotate" : "fa-check";
+  // The marks are drawn by CSS (::after for the selection, ::before for the advice), not as elements
+  // inside the button, so themes can't hide them.
+  const label = hinted ? `${tooltip} · ${game.i18n.localize("TAVERN.Skill.HintMark")}` : tooltip;
   return `<button type="button" class="${classes}" data-action="toggleDie" data-slot="${Number(slot)}"
-    data-tooltip="${escapeHtml(tooltip)}" ${clickable ? "" : "disabled"}>${rolling ? "" : dieIconHtml(face)}${
-    selected ? `<span class="td-die-mark"><i class="fas ${markIcon}"></i></span>` : ""}${
-    hinted ? `<span class="td-die-advice" data-tooltip="${escapeHtml(game.i18n.localize("TAVERN.Skill.HintMark"))}"><i class="fas fa-lightbulb"></i></span>` : ""}</button>`;
+    data-tooltip="${escapeHtml(label)}" ${clickable ? "" : "disabled"}>${rolling ? "" : dieIconHtml(face)}</button>`;
 }
 
 function miniDieHtml(face) {
@@ -541,6 +595,7 @@ export function potView(pot) {
   return {
     gold: potGold(pot),
     items: pot.items.map(item => (item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name)).join(", "),
+    itemCount: pot.items.reduce((sum, item) => sum + (item.quantity ?? 1), 0),
     settledLabel: pot.settled ? game.i18n.localize(pot.settled === "paid" ? "TAVERN.Bet.Paid" : "TAVERN.Bet.Refunded") : ""
   };
 }
@@ -645,13 +700,11 @@ export function openGameWindow(messageId) {
 /** Small pieces of the window template, used for both layouts. */
 const PARTIALS = {
   tdAvatar: `<span class="td-avatar">{{#if img}}<img src="{{img}}" alt="">{{else}}{{initial}}{{/if}}</span>`,
-  tdForfeit: `{{#if canForfeit}}<button type="button" class="td-icon-btn" data-action="forfeit" data-seat="{{seat}}"
-    data-tooltip="{{localize "TAVERN.Ui.Forfeit.Button"}}"><i class="fas fa-flag"></i></button>{{/if}}`,
   tdSeatChip: `<div class="td-seat-chip {{#if mirrored}}td-seat-chip--mirrored{{/if}} {{#if isCurrent}}td-seat-chip--current{{/if}}
       {{#if isWinner}}td-seat-chip--winner{{/if}} {{#if forfeited}}td-seat-chip--out{{/if}}">
     {{> tdAvatar}}
     <div class="td-seat-chip-text">
-      <span class="td-name">{{#if isWinner}}<i class="fas fa-crown"></i> {{/if}}{{name}} {{> tdForfeit}}</span>
+      <span class="td-name">{{#if isWinner}}<i class="fas fa-crown"></i> {{/if}}{{name}}</span>
       <span class="td-muted">{{#if forfeited}}{{localize "TAVERN.Ui.Forfeited"}}{{else}}{{role}}{{/if}}</span>
     </div>
     <div class="td-seat-chip-score"><span class="td-score">{{scoreText}}</span><span class="td-muted">{{scoreOfText}}</span></div>

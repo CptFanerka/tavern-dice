@@ -92,6 +92,11 @@ export function requestCancel({ messageId }) {
   return send({ type: "cancel", messageId });
 }
 
+/** GM: NPCs press "Next" by themselves (on) or wait for the GM (off), in this game. */
+export function requestAutoNext({ messageId, on }) {
+  return send({ type: "autoNext", messageId, on: Boolean(on) });
+}
+
 /** GM: "Next" — the NPC whose turn it is makes its own move (skills included), with tumbling dice. */
 export function requestAutoMove({ messageId, seat, version }) {
   return send({ type: "autoMove", messageId, seat, version });
@@ -146,6 +151,8 @@ async function handle(request) {
     else if (request.type === "act") await handleAct(request, user);
     else if (request.type === "forfeit") await handleForfeit(request, user);
     else if (request.type === "autoMove") await handleAutoMove(request, user);
+    else if (request.type === "autoNext") await handleAutoNext(request, user);
+    else if (request.type === "autoNextStep") await handleAutoNextStep(request, user);
     else if (request.type === "endGame") await handleEndGame(request, user);
     else if (request.type === "confirm") await handleConfirm(request, user);
     else if (request.type === "skill") await handleSkill(request, user);
@@ -393,6 +400,7 @@ async function handleEndGame(request, user) {
  */
 async function commit(message, session) {
   await saveSession(message, session);
+  scheduleAutoNext(message, session);
   const pot = await settlePot(session);
   if (!pot) return;
   const settled = structuredClone(session);
@@ -400,6 +408,49 @@ async function commit(message, session) {
   const events = pot.payouts.map(payout => payoutEvent(pot.settled, payout));
   pushLog(settled, events);
   await saveSession(message, settled);
+}
+
+// ---------------------------------------------------------------------------
+// NPCs that move by themselves: the GM ticked "auto" next to "Next" (session.autoNext).
+// Each step waits the NPC pause, then goes through the request queue like any request,
+// so players' requests and switching it off are never stuck behind a long chain.
+
+const autoNextScheduled = new Set(); // message ids with a step already waiting
+
+function npcToMove(session) {
+  if (!session?.autoNext || session.status !== "active" || session.pendingAuto) return null;
+  const seat = session.state.current;
+  const info = session.seats[seat];
+  return info && info.userId === null && !info.forfeited ? seat : null;
+}
+
+function scheduleAutoNext(message, session) {
+  if (!isActiveGM() || npcToMove(session) === null || autoNextScheduled.has(message.id)) return;
+  autoNextScheduled.add(message.id);
+  setTimeout(() => {
+    autoNextScheduled.delete(message.id);
+    enqueue({ type: "autoNextStep", messageId: message.id, userId: game.user.id });
+  }, game.settings.get(MODULE_ID, "autoMoveDelay"));
+}
+
+async function handleAutoNext(request, user) {
+  if (!user.isGM) throw new RuleError("TAVERN.Error.OnlyGM");
+  const message = game.messages.get(request.messageId);
+  const session = getSession(message);
+  if (!session) throw new RuleError("TAVERN.Error.NoGame");
+  const next = { ...session, autoNext: Boolean(request.on) };
+  await saveSession(message, next);
+  scheduleAutoNext(message, next);
+}
+
+/** One move of an NPC by itself — if it is still its turn and "auto" is still on. */
+async function handleAutoNextStep(request, user) {
+  if (!user.isGM) return;
+  const message = game.messages.get(request.messageId);
+  const session = getSession(message);
+  const seat = npcToMove(session);
+  if (seat === null) return;
+  await npcStep(message, session, seat, { id: user.id, isGM: true });
 }
 
 async function handleCancel(request, user) {
@@ -482,10 +533,14 @@ async function handleAutoMove(request, user) {
   const message = game.messages.get(request.messageId);
   const session = getSession(message);
   if (!session) throw new RuleError("TAVERN.Error.NoGame");
+  if (request.version !== session.version) throw new RuleError("TAVERN.Error.Stale");
+  await npcStep(message, session, request.seat, { id: user.id, isGM: true });
+}
+
+/** The NPC at `seat` makes its move: a skill if the game says so, otherwise its move, tumbling first. */
+async function npcStep(message, session, seat, who) {
   const gameDef = getGame(session.gameId);
-  const who = { id: user.id, isGM: true };
-  const seat = request.seat;
-  const announced = announceNpcMove(session, gameDef, { user: who, seat, version: request.version }); // checks it all
+  const announced = announceNpcMove(session, gameDef, { user: who, seat, version: session.version }); // checks it all
 
   const wish = npcSkillChoice(session, gameDef, seat);
   if (wish?.skill === "reroll") {

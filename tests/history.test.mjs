@@ -26,7 +26,8 @@ test("history: every event has a round, rounds go 1, 2, 3 … without gaps", () 
     assert.ok(session.log.every(event => Number.isInteger(event.round)), game.id);
     const rounds = roundsIn(session);
     assert.deepEqual(rounds, rounds.map((_, i) => i + 1), game.id);
-    assert.ok(rounds.length > 1, game.id);
+    // Poker to 3 wins takes at least 3 rounds; a Zonk game can end on the very first turn (2000 in one go).
+    if (game === pokerGame) assert.ok(rounds.length >= 3, game.id);
   }
 });
 

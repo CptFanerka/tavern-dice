@@ -24,7 +24,7 @@ import { openRules } from "./rules.mjs";
 import { pickStake } from "./stake-dialog.mjs";
 import { npcStyleSelects, readNpcStyle } from "./npc-style.mjs";
 import { refFor, resolveActor } from "../core/actors.mjs";
-import { dieIconHtml } from "./die-icon.mjs";
+import { dieIconHtml, dieFaceClass } from "./die-icon.mjs";
 
 const MAX_SEATS = 4;
 
@@ -271,7 +271,7 @@ function coverDice(count, cover) {
   const spots = COVER_SPOTS[cover === "wood" ? "wood" : "felt"];
   const faces = [5, 3, 6, 2, 4, 1];
   return spots.slice(0, Math.max(1, Math.min(count ?? spots.length, spots.length))).map(([x, y, turn], i) =>
-    `<span class="td-die td-cover-die" style="left:${x}%;top:${y}%;--td-turn:${turn}deg">${dieIconHtml(faces[i % faces.length])}</span>`).join("");
+    `<span class="td-die td-cover-die ${dieFaceClass(faces[i % faces.length])}" style="left:${x}%;top:${y}%;--td-turn:${turn}deg">${dieIconHtml(faces[i % faces.length])}</span>`).join("");
 }
 
 function readForm(form, isGM) {

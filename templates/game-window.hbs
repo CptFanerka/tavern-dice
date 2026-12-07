@@ -8,11 +8,20 @@
     {{#if scoreboard}}
       <section class="td-panel td-scoreboard {{#if scoreboard.crowded}}td-scoreboard--crowded{{/if}}">
         {{#each scoreboard.left}}{{> tdSeatChip}}{{/each}}
-        <div class="td-bank" {{#if scoreboard.center.tooltip}}data-tooltip="{{scoreboard.center.tooltip}}"{{/if}}>
-          <span class="td-caps">{{scoreboard.center.label}}</span>
-          <span class="td-bank-value">{{scoreboard.center.value}}</span>
-          {{#if scoreboard.center.note}}<span class="td-muted">{{scoreboard.center.note}}</span>{{/if}}
-        </div>
+        {{#if scoreboard.center.button}}
+          <button type="button" class="td-bank td-bank--button {{#if bank}}td-bank--open{{/if}}" data-action="toggleBank"
+                  data-tooltip="{{#if bank}}{{localize "TAVERN.Ui.Bank.Hide"}}{{else}}{{localize "TAVERN.Ui.Bank.Show"}}{{/if}}">
+            <span class="td-caps">{{scoreboard.center.label}} <i class="fas fa-chevron-down td-bank-chevron"></i></span>
+            <span class="td-bank-value">{{scoreboard.center.value}}</span>
+            {{#if scoreboard.center.items}}<span class="td-bank-items">{{scoreboard.center.items}}</span>{{/if}}
+            {{#if scoreboard.center.note}}<span class="td-muted">{{scoreboard.center.note}}</span>{{/if}}
+          </button>
+        {{else}}
+          <div class="td-bank">
+            <span class="td-caps">{{scoreboard.center.label}}</span>
+            <span class="td-bank-value">{{scoreboard.center.value}}</span>
+          </div>
+        {{/if}}
         {{#each scoreboard.right}}{{> tdSeatChip}}{{/each}}
       </section>
     {{/if}}
@@ -21,8 +30,47 @@
     {{#if infoBar}}
       <section class="td-panel td-infobar">
         <span>{{infoBar.round}}</span>
-        {{#if infoBar.pot}}<span class="td-infobar-pot">{{localize "TAVERN.Bet.Pot"}}: {{infoBar.pot}}</span>{{/if}}
+        {{#if infoBar.pot}}
+          <button type="button" class="td-infobar-pot {{#if bank}}td-bank--open{{/if}}" data-action="toggleBank"
+                  data-tooltip="{{#if bank}}{{localize "TAVERN.Ui.Bank.Hide"}}{{else}}{{localize "TAVERN.Ui.Bank.Show"}}{{/if}}">
+            {{localize "TAVERN.Bet.Pot"}}: {{infoBar.pot.value}}{{#if infoBar.pot.items}} · {{infoBar.pot.items}}{{/if}}
+            <i class="fas fa-chevron-down td-bank-chevron"></i>
+          </button>
+        {{/if}}
         <span>{{infoBar.goal}}</span>
+      </section>
+    {{/if}}
+
+    {{!-- The pot unfolded: who put in what --}}
+    {{#if bank}}
+      <section class="td-panel td-bank-panel">
+        <header class="td-bank-panel-header">
+          <span class="td-caps">{{localize "TAVERN.Ui.Bank.Title"}}</span>
+          <button type="button" class="td-icon-btn" data-action="toggleBank" data-tooltip="{{localize "TAVERN.Ui.Bank.Hide"}}">
+            <i class="fas fa-chevron-up"></i>
+          </button>
+        </header>
+        <ul class="td-bank-rows">
+          {{#each bank.rows}}
+            <li class="td-bank-row">
+              {{> tdAvatar}}
+              <span class="td-name">{{name}}</span>
+              <span class="td-bank-row-stake">
+                {{#if gold}}<span class="td-bank-gold"><i class="fas fa-coins"></i> {{gold}}</span>{{/if}}
+                {{#each items}}
+                  <span class="td-bank-item" data-tooltip="{{name}}">
+                    {{#if img}}<img src="{{img}}" alt="">{{/if}}<span>{{name}}</span>{{#if quantity}}<span class="td-muted">{{quantity}}</span>{{/if}}
+                  </span>
+                {{/each}}
+              </span>
+            </li>
+          {{/each}}
+        </ul>
+        <footer class="td-bank-panel-footer">
+          <span class="td-caps">{{localize "TAVERN.Bet.Total"}}</span>
+          <span class="td-bank-total">{{bank.total}}</span>
+          {{#if bank.settled}}<span class="td-muted">{{bank.settled}}</span>{{/if}}
+        </footer>
       </section>
     {{/if}}
 
@@ -37,7 +85,11 @@
           {{#if table.news.after}}<b>{{table.news.after}}</b>{{/if}}
         </div>
       {{/if}}
-      {{#if table.instruction}}<p class="td-instruction">{{table.instruction}}</p>{{/if}}
+      {{#if table.instruction}}
+        <p class="td-instruction {{#if table.won}}td-winner-banner{{/if}}">
+          {{#if table.won}}<i class="fas fa-crown"></i> {{/if}}{{table.instruction}}
+        </p>
+      {{/if}}
 
       {{#if table.rows}}
         <div class="td-rows">
@@ -48,8 +100,7 @@
                 <div class="td-row-text">
                   <span class="td-name">
                     {{#if isWinner}}<i class="fas fa-crown"></i>{{/if}}
-                    {{name}}{{#if isMine}} · {{localize "TAVERN.Ui.You"}}{{/if}}
-                    {{> tdForfeit}}
+                    {{name}}
                   </span>
                   <span class="td-tokens" data-tooltip="{{scoreText}} {{scoreOfText}}">
                     {{#each tokens}}<span class="td-token {{#if won}}td-token--won{{/if}}"></span>{{/each}}
@@ -117,9 +168,17 @@
       </div>
     {{/if}}
 
+    {{#if autoNext}}
+      <label class="td-auto-next" data-tooltip="{{localize "TAVERN.Ui.AutoNextHint"}}">
+        <input type="checkbox" class="td-switch-input" data-action="toggleAutoNext" {{#if autoNext.on}}checked{{/if}}>
+        <span class="td-switch" aria-hidden="true"></span>
+        {{localize "TAVERN.Ui.AutoNext"}}
+      </label>
+    {{/if}}
+
     <div class="td-abilities">
       {{#each abilities}}
-        <button type="button" class="td-btn td-ability td-ability--{{state}}" data-action="{{action}}"
+        <button type="button" class="td-btn td-ability td-ability--{{state}}" data-action="{{action}}" data-seat="{{seat}}"
                 data-tooltip="{{tooltip}}" {{#if disabled}}disabled{{/if}}>
           <i class="fas {{icon}}"></i> {{label}}
           {{#if badge}}<i class="fas {{badge}} td-ability-badge"></i>{{/if}}

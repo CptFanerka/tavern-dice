@@ -8,7 +8,7 @@
  */
 import { localizeMessage, describeFace } from "../core/i18n.mjs";
 import { escapeHtml as esc } from "../core/html.mjs";
-import { dieIconHtml } from "./die-icon.mjs";
+import { dieIconHtml, dieFaceClass } from "./die-icon.mjs";
 
 const CORE_TONES = {
   "TAVERN.Event.Win": "good",
@@ -49,7 +49,7 @@ export function recapLine(event, gameUi, names) {
 export function dieView(face) {
   const icon = dieIconHtml(face);
   const tooltip = describeFace(face);
-  return { icon, tooltip, html: `<span class="td-die td-die--mini" data-tooltip="${esc(tooltip)}">${icon}</span>` };
+  return { icon, tooltip, html: `<span class="td-die td-die--mini ${dieFaceClass(face)}" data-tooltip="${esc(tooltip)}">${icon}</span>` };
 }
 
 /** The same lines as HTML, for the chat card (which is not a Handlebars template). */

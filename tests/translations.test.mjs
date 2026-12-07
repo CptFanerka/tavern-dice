@@ -48,7 +48,6 @@ test("every key used in the code exists in English", () => {
   // Keys built from parts in the code:
   HAND_TYPES.forEach(type => used.add(`TAVERN.Poker.Hand.${type}`));
   ["pending", "confirming", "started", "declined", "cancelled", "failed"].forEach(s => used.add(`TAVERN.Invite.Status.${s}`));
-  ["Novice", "Average", "Expert", "Proficiency"].forEach(l => used.add(`TAVERN.Ai.${l}`));
   for (const kind of ["Paid", "Refunded"]) for (const what of ["Gold", "Items", "GoldItems"]) used.add(`TAVERN.Bet.Event.${kind}${what}`);
   assert.deepEqual([...used].filter(key => !keys.has(key)).sort(), []);
 });

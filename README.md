@@ -36,9 +36,10 @@ Both games have a rules page in the game (the **?** button).
   - *Reading the game* — an Intelligence check that gives you hints for the rest of the game.
   - Checks use the D&D 5e roll dialog: advantage, disadvantage, a situational bonus (Bardic Inspiration,
     Guidance), and whatever the system applies from the character sheet.
-- **NPCs, your way.** The GM plays an NPC by hand, or presses **Next** and the NPC makes its own move — at the
-  level of a novice, an amateur or a master, or by its dice set check modifier. Chosen per NPC when the
-  game starts: whether it cheats (never / sometimes / whenever it can). Only the GM sees a cheat attempt.
+- **NPCs, your way.** The GM plays an NPC by hand, or presses **Next** and the NPC makes its own move at its
+  dice skill (the dice set check modifier). Tick **NPCs move by themselves** and they play in the background.
+  Chosen per NPC when the game starts: whether it cheats (never / sometimes / whenever it can). Only the GM
+  sees a cheat attempt.
 - **A look of its own.** Dark wood, brass and green felt, the same in any Foundry theme: players and the pot above
   the table, ivory dice with pips, big buttons for the move, abilities that never jump around, and a game journal
   by rounds that folds away;
@@ -82,6 +83,7 @@ Then enable **Tavern Dice** in your world (**Game Settings → Manage Modules**)
 |---|---|---|
 | Zonk: points to win | 2000 | default for new games |
 | Dice poker: rounds to win | 2 | default for new games |
+| NPC pause | 2 s | how long an NPC "thinks" when it moves by itself |
 | Roll animation | 0.9 s | how long dice tumble before a result |
 | Caught cheating | loses the turn | message only / loses the turn or hand / loses the game |
 | Reading the game: DC | 15 | |

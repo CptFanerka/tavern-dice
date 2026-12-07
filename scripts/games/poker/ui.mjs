@@ -51,10 +51,11 @@ export const pokerUi = {
     else if (turn) status = state.phase === "reroll" ? "TAVERN.Poker.Ui.Status.Reroll" : "TAVERN.Poker.Ui.Status.Roll";
     else if (player.acted && state.phase === "reroll") status = "TAVERN.Poker.Ui.Status.Done";
     else if (rolled && state.phase === "roll") status = "TAVERN.Poker.Ui.Status.Rolled";
+    const over = state.phase === "over"; // nobody waits for anything any more: hands are final
     return {
-      status: { key: status },
+      status: over ? null : { key: status },
       hand: rolled ? handMessage(evaluateHand(player.dice)) : null,
-      handCaption: { key: player.acted && state.phase === "reroll" ? "TAVERN.Poker.Ui.HandFinal" : "TAVERN.Poker.Ui.HandNow" }
+      handCaption: { key: over || (player.acted && state.phase === "reroll") ? "TAVERN.Poker.Ui.HandFinal" : "TAVERN.Poker.Ui.HandNow" }
     };
   },
 

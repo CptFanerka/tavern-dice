@@ -28,6 +28,10 @@
       "AnalysisDC": {
         "Name": "Reading the game: DC",
         "Hint": "Difficulty of the Intelligence check that gives hints for a game."
+      },
+      "AutoMoveDelay": {
+        "Name": "NPC pause (ms)",
+        "Hint": "How long an NPC \"thinks\" before it moves by itself (\"NPCs move by themselves\" in the game window)."
       }
     },
     "Die": {
@@ -179,7 +183,7 @@
       "NewGame": {
         "Title": "New dice game",
         "Seat": "Player {number}",
-        "Hint": "A player character is played by its player. You play NPCs — by hand or with the \"Next\" button in the game window; how an NPC moves on \"Next\" is set under \"NPC behaviour\" on its card.",
+        "Hint": "A player character is played by its player. You play NPCs — by hand or with the \"Next\" button in the game window (an NPC plays at its own skill); whether an NPC cheats is set on its card.",
         "Start": "Start",
         "NeedTwo": "Choose at least two players.",
         "Search": "Start typing a name…",
@@ -189,7 +193,6 @@
         "TokensHint": "Tip: select tokens on the scene before opening this dialog — they fill the seats.",
         "NothingFound": "Nothing found",
         "Twice": "{name} is already at the table. A character can take only one seat.",
-        "PlayHint": "\"By skill\": from the dice set check modifier — up to +2 novice, +3…+5 amateur, +6 and up master.",
         "Menu": "Tavern games",
         "MenuHint": "Pick a game for your table",
         "WinConditions": "How to win",
@@ -202,7 +205,8 @@
       "Forfeit": {
         "Title": "Give up?",
         "Question": "{player} gives up and leaves the game. Their stake stays in the pot for the winner. This can't be undone.",
-        "Button": "Give up"
+        "Button": "Give up",
+        "Hint": "Leave the game. Your stake stays in the pot for the winner."
       },
       "Forfeited": "out of the game",
       "PlayButton": "Play dice",
@@ -233,7 +237,6 @@
       "WindowTitle": "Tavern / {game}",
       "Journal": {
         "Title": "Game journal",
-        "Toggle": "Show or hide the journal",
         "Hide": "Hide the journal"
       },
       "Npc": "NPC",
@@ -246,7 +249,14 @@
       "YourTurn": "Your turn",
       "TurnOf": "{player}'s turn",
       "TurnTotal": "Turn total",
-      "NextSub": "The NPC moves itself"
+      "NextSub": "The NPC moves itself",
+      "AutoNext": "NPCs move by themselves",
+      "AutoNextHint": "NPCs press \"Next\" themselves, with the pause from the world settings. Switch it off any time.",
+      "Bank": {
+        "Title": "The pot",
+        "Show": "Show who put in what",
+        "Hide": "Fold the pot"
+      }
     },
     "Invite": {
       "Title": "Challenge: {game}",
@@ -315,22 +325,19 @@
       "ConfirmText": "Here is what everyone bets. The winner takes it all. Do you agree?",
       "Agree": "Agree",
       "Refuse": "Refuse",
-      "DeclinedBy": "{name} refused the stakes. Nothing was taken."
+      "DeclinedBy": "{name} refused the stakes. Nothing was taken.",
+      "ItemsCount": "items: {count}",
+      "Total": "Total"
     },
     "Ai": {
-      "Proficiency": "By skill",
-      "Novice": "Novice",
-      "Average": "Amateur",
-      "Expert": "Master",
       "Title": "How does {name} play?",
-      "Level": "Level on \"Next\"",
       "Cheat": {
         "Label": "Cheating on \"Next\"",
         "Never": "Never cheats",
         "Sometimes": "Cheats sometimes",
         "Always": "Cheats when it can"
       },
-      "NextHint": "You play the NPC by hand, or let it move with the \"Next\" button — at this level and with this cheating."
+      "NextHint": "You play the NPC by hand, or let it move with \"Next\" — always at its own dice skill. Here you only choose whether it cheats."
     },
     "Skill": {
       "Reroll": "Reroll",

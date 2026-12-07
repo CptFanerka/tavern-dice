@@ -19,6 +19,8 @@
   --td-die-size: 2.5rem;
   --td-die-bg: #f4efe3;
   --td-die-color: #1f1b16;
+  --td-pip-color: #3a2b20;
+  --td-ivory: linear-gradient(145deg, #f5ecd6, #dccaa3);
 }
 
 .tavern-dice .td-hint {
@@ -50,8 +52,8 @@
   padding: 0;
   border: 1px solid #b9a27a;
   border-radius: calc(var(--td-die-size) * 0.2);
-  background: linear-gradient(145deg, #f5ecd6, #dccaa3);
-  color: #3a2b20;
+  background: var(--td-ivory);
+  color: var(--td-pip-color);
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   line-height: 1;
 }
@@ -61,44 +63,67 @@
   vertical-align: middle;
 }
 
-/* Pips on a 3×3 grid: row / column of each pip, per face */
-.tavern-dice .td-pips {
-  display: grid;
-  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  width: 72%;
-  height: 72%;
+/* Pips are the die's background: one radial gradient per pip, then the ivory. Nothing inside the die,
+   so a theme's button styles can't move or recolor them. --td-pip-r is the pip radius. */
+.tavern-dice .td-die {
+  --td-pip-r: calc(var(--td-die-size) * 0.095);
+  --td-pip-edge: calc(var(--td-pip-r) + 0.7px);
 }
 
-.tavern-dice .td-pip {
-  place-self: center;
-  width: 64%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55);
+.tavern-dice .td-die[class*="td-face-"] {
+  background-repeat: no-repeat;
 }
 
-.tavern-dice .td-pips--1 .td-pip:nth-child(1) { grid-area: 2 / 2; }
-.tavern-dice .td-pips--2 .td-pip:nth-child(1),
-.tavern-dice .td-pips--3 .td-pip:nth-child(1),
-.tavern-dice .td-pips--4 .td-pip:nth-child(1),
-.tavern-dice .td-pips--5 .td-pip:nth-child(1),
-.tavern-dice .td-pips--6 .td-pip:nth-child(1) { grid-area: 1 / 1; }
-.tavern-dice .td-pips--2 .td-pip:nth-child(2),
-.tavern-dice .td-pips--3 .td-pip:nth-child(3),
-.tavern-dice .td-pips--4 .td-pip:nth-child(4),
-.tavern-dice .td-pips--5 .td-pip:nth-child(5),
-.tavern-dice .td-pips--6 .td-pip:nth-child(6) { grid-area: 3 / 3; }
-.tavern-dice .td-pips--3 .td-pip:nth-child(2),
-.tavern-dice .td-pips--5 .td-pip:nth-child(3) { grid-area: 2 / 2; }
-.tavern-dice .td-pips--4 .td-pip:nth-child(2),
-.tavern-dice .td-pips--5 .td-pip:nth-child(2),
-.tavern-dice .td-pips--6 .td-pip:nth-child(4) { grid-area: 1 / 3; }
-.tavern-dice .td-pips--4 .td-pip:nth-child(3),
-.tavern-dice .td-pips--5 .td-pip:nth-child(4),
-.tavern-dice .td-pips--6 .td-pip:nth-child(3) { grid-area: 3 / 1; }
-.tavern-dice .td-pips--6 .td-pip:nth-child(2) { grid-area: 2 / 1; }
-.tavern-dice .td-pips--6 .td-pip:nth-child(5) { grid-area: 2 / 3; }
+.tavern-dice .td-face-1 {
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    var(--td-ivory);
+}
+
+.tavern-dice .td-face-2 {
+  background-image:
+    radial-gradient(circle at 28% 28%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 72%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    var(--td-ivory);
+}
+
+.tavern-dice .td-face-3 {
+  background-image:
+    radial-gradient(circle at 28% 28%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 50% 50%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 72%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    var(--td-ivory);
+}
+
+.tavern-dice .td-face-4 {
+  background-image:
+    radial-gradient(circle at 28% 28%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 28%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 28% 72%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 72%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    var(--td-ivory);
+}
+
+.tavern-dice .td-face-5 {
+  background-image:
+    radial-gradient(circle at 28% 28%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 28%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 50% 50%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 28% 72%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 72%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    var(--td-ivory);
+}
+
+.tavern-dice .td-face-6 {
+  background-image:
+    radial-gradient(circle at 28% 25%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 25%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 28% 50%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 50%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 28% 75%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    radial-gradient(circle at 72% 75%, var(--td-pip-color) var(--td-pip-r), transparent var(--td-pip-edge)),
+    var(--td-ivory);
+}
 
 /* Tumbling dice: blank faces that rock and shimmer until the result arrives */
 
@@ -111,15 +136,15 @@
 }
 
 @keyframes td-shimmer {
-  0% { background-position: 150% 0; }
-  100% { background-position: -50% 0; }
+  0% { background-position: 150% 0, 0 0; }
+  100% { background-position: -50% 0, 0 0; }
 }
 
 /* blank ivory that rocks and shimmers */
 .tavern-dice .td-die--rolling {
   color: transparent;
-  background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
-  background-size: 200% 100%;
+  background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%), var(--td-ivory);
+  background-size: 200% 100%, 100% 100%;
   animation: td-tumble 0.4s ease-in-out infinite, td-shimmer 0.9s linear infinite;
 }
 
@@ -178,8 +203,24 @@
   font-family: var(--td-font-body);
 }
 
-/* The window itself: wood frame, brass title, our own header buttons */
+/* The window itself: wood frame, brass title, our own header buttons.
+   Foundry's theme variables are set to ours inside the window, so whatever Foundry draws in it
+   (labels, hints, form fields of a dialog) is readable on the dark wood in any theme. */
 .application.td-skin {
+  --color-text-primary: var(--td-text);
+  --color-text-secondary: var(--td-text-muted);
+  --color-text-subtle: var(--td-text-muted);
+  --color-text-emphatic: var(--td-brass-light);
+  --color-form-label: var(--td-text);
+  --color-form-label-hover: var(--td-brass-light);
+  --color-form-hint: var(--td-text-muted);
+  --color-form-hint-hover: var(--td-text);
+  --color-border: var(--td-line-strong);
+  --color-fieldset-border: var(--td-line);
+  --input-background-color: rgba(0, 0, 0, 0.3);
+  --input-text-color: var(--td-text);
+  --input-border-color: var(--td-line-strong);
+  color: var(--td-text);
   border: 1px solid var(--td-line-strong);
   border-radius: var(--td-radius-l);
   background: var(--td-wood);
@@ -216,8 +257,9 @@
   color: var(--td-brass-light);
 }
 
-.application.td-skin .td-header-rules {
+.application.td-skin .td-header-link {
   width: auto;
+  white-space: nowrap;
   padding: 0 var(--td-space-2);
   font-size: 0.85rem;
 }
@@ -226,6 +268,16 @@
   padding: var(--td-space-3);
   background: transparent;
   color: var(--td-text);
+}
+
+/* Text Foundry draws in our dialogs: labels, hints, paragraphs. Zero specificity (:where), so our own
+   classes (.td-muted, .td-caps…) still win; Foundry's core styles sit in cascade layers, below these. */
+:where(.application.td-skin .window-content) :where(label, p, li, td) {
+  color: var(--td-text);
+}
+
+:where(.application.td-skin .window-content) :where(.hint) {
+  color: var(--td-text-muted);
 }
 
 /* ===== Shared pieces of the skin ============================================================= */
@@ -326,6 +378,13 @@
   margin: 0;
 }
 
+/* Dialog buttons: icon and label on one line */
+.application.td-skin .form-footer button,
+.application.td-skin .dialog-buttons button {
+  flex-direction: row;
+  gap: var(--td-space-2);
+}
+
 .td-skin .td-btn--big {
   flex: 1 1 0;
   min-height: 3.4rem;
@@ -410,8 +469,91 @@
   box-shadow: 0 0 0 1px var(--td-brass-light);
 }
 
-.td-skin input[type="checkbox"] {
-  accent-color: var(--td-brass);
+/* Checkboxes: drawn here (themes restyle native ones their own way) — a dark box, brass when ticked */
+.td-skin input[type="checkbox"]:not(.td-switch-input) {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  border: 1px solid var(--td-line-strong);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+.td-skin input[type="checkbox"]:not(.td-switch-input)::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.3rem;
+  margin-top: -2px;
+  border-bottom: 2px solid var(--td-ink);
+  border-left: 2px solid var(--td-ink);
+  opacity: 0;
+  transform: rotate(-45deg);
+}
+
+.td-skin input[type="checkbox"]:not(.td-switch-input):checked {
+  border-color: var(--td-brass-light);
+  background: var(--td-gold);
+}
+
+.td-skin input[type="checkbox"]:not(.td-switch-input):checked::before {
+  opacity: 1;
+}
+
+.td-skin input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--td-brass-light);
+  outline-offset: 2px;
+}
+
+/* A switch for on/off settings (NPCs moving by themselves): the real checkbox is invisible on top of it */
+.td-skin .td-switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.td-skin .td-switch {
+  position: relative;
+  flex: none;
+  width: 2rem;
+  height: 1.1rem;
+  border: 1px solid var(--td-line-strong);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.td-skin .td-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.1rem - 6px);
+  height: calc(1.1rem - 6px);
+  border-radius: 50%;
+  background: var(--td-text-muted);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.td-skin .td-switch-input:checked + .td-switch {
+  border-color: var(--td-brass-light);
+  background: rgba(201, 164, 106, 0.35);
+}
+
+.td-skin .td-switch-input:checked + .td-switch::after {
+  background: var(--td-brass-light);
+  transform: translateX(0.9rem);
+}
+
+.td-skin .td-switch-input:focus-visible + .td-switch {
+  outline: 2px solid var(--td-brass-light);
+  outline-offset: 2px;
 }
 
 /* ===== Game window =========================================================================== */
@@ -483,7 +625,12 @@
 }
 
 .td-skin .td-seat-chip-score {
+  flex: none;
   align-items: center;
+}
+
+.td-skin .td-seat-chip-score .td-muted {
+  white-space: nowrap;
 }
 
 .td-skin .td-score {
@@ -503,10 +650,53 @@
   box-shadow: 0 0 0 2px rgba(232, 204, 150, 0.35), 0 0 12px rgba(232, 204, 150, 0.35);
 }
 
-.td-skin .td-seat-chip--winner .td-name,
-.td-skin .td-row--winner .td-name,
 .td-skin .td-name .fa-crown {
   color: var(--td-brass-light);
+}
+
+/* The winner: the whole chip (or poker row) in gold, dark text on it */
+.td-skin .td-seat-chip--winner,
+.td-skin .td-row--winner {
+  border: 1px solid var(--td-brass-light);
+  background: var(--td-gold);
+  box-shadow: 0 0 0 1px rgba(232, 204, 150, 0.35), 0 0 18px rgba(232, 204, 150, 0.35);
+}
+
+.td-skin .td-seat-chip--winner,
+.td-skin .td-seat-chip--winner .td-name,
+.td-skin .td-seat-chip--winner .td-score,
+.td-skin .td-seat-chip--winner .td-muted,
+.td-skin .td-seat-chip--winner .fa-crown,
+.td-skin .td-row--winner .td-name,
+.td-skin .td-row--winner .td-muted,
+.td-skin .td-row--winner .td-hand,
+.td-skin .td-row--winner .fa-crown {
+  color: var(--td-ink);
+}
+
+.td-skin .td-seat-chip--winner .td-avatar,
+.td-skin .td-row--winner .td-avatar {
+  border-color: var(--td-ink);
+}
+
+.td-skin .td-row--winner .td-token {
+  border-color: var(--td-ink);
+}
+
+.td-skin .td-row--winner .td-token--won {
+  background: var(--td-ink);
+}
+
+/* "X wins" on the table: a gold plate */
+.td-skin .td-winner-banner {
+  padding: var(--td-space-2) var(--td-space-4);
+  border: 1px solid var(--td-brass-light);
+  border-radius: var(--td-radius-m);
+  background: var(--td-gold);
+  color: var(--td-ink);
+  font-family: var(--td-font-title);
+  font-size: 1.4rem;
+  box-shadow: 0 0 18px rgba(232, 204, 150, 0.3);
 }
 
 .td-skin .td-seat-chip--out,
@@ -543,11 +733,143 @@
   background: rgba(0, 0, 0, 0.25);
 }
 
+.td-skin .td-bank-items {
+  max-width: 7.5rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--td-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .td-skin .td-bank-value {
   font-family: var(--td-font-title);
   font-size: 1.4rem;
   color: var(--td-brass-light);
   white-space: nowrap;
+}
+
+/* The pot is a button: it unfolds the pot's details under the scoreboard */
+.td-skin .td-bank--button,
+.td-skin .td-infobar-pot {
+  appearance: none;
+  margin: 0;
+  font: inherit;
+  text-shadow: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.td-skin .td-bank--button {
+  height: auto;
+  color: var(--td-text);
+}
+
+.td-skin .td-bank--button:hover,
+.td-skin .td-bank--open {
+  border-color: var(--td-brass);
+}
+
+.td-skin .td-bank-chevron {
+  font-size: 0.6rem;
+  transition: transform 0.15s ease;
+}
+
+.td-skin .td-bank--open .td-bank-chevron {
+  transform: rotate(180deg);
+}
+
+.td-skin .td-bank-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-space-2);
+  padding: var(--td-space-2) var(--td-space-3);
+  border-color: var(--td-line-strong);
+  transform-origin: top;
+  animation: td-unfold 0.18s ease-out;
+}
+
+@keyframes td-unfold {
+  from { opacity: 0; transform: scaleY(0.85); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+
+.td-skin .td-bank-panel-header,
+.td-skin .td-bank-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-bank-panel-footer {
+  justify-content: flex-start;
+  padding-top: var(--td-space-2);
+  border-top: 1px dashed var(--td-line);
+}
+
+.td-skin .td-bank-total {
+  font-family: var(--td-font-title);
+  font-size: 1.15rem;
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-bank-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.td-skin .td-bank-row {
+  display: grid;
+  grid-template-columns: auto minmax(5rem, 9rem) 1fr;
+  align-items: center;
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-bank-row .td-avatar {
+  width: 1.8rem;
+  height: 1.8rem;
+  font-size: 0.95rem;
+}
+
+.td-skin .td-bank-row .td-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-skin .td-bank-row-stake {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-space-1) var(--td-space-2);
+}
+
+.td-skin .td-bank-gold,
+.td-skin .td-bank-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--td-space-1);
+  padding: 2px var(--td-space-2);
+  border: 1px solid var(--td-line);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 0.8rem;
+}
+
+.td-skin .td-bank-gold {
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-bank-item img {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: none;
+  border-radius: 3px;
 }
 
 /* One line above the table (poker): round, pot, goal */
@@ -561,9 +883,21 @@
 }
 
 .td-skin .td-infobar-pot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--td-space-2);
+  width: auto;
+  padding: 2px var(--td-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--td-radius-s);
+  background: none;
   font-family: var(--td-font-title);
   font-size: 1.15rem;
   color: var(--td-brass-light);
+}
+
+.td-skin .td-infobar-pot:hover {
+  border-color: var(--td-brass);
 }
 
 /* The table: muted green felt in a brass frame, with a faint stitched border */
@@ -632,7 +966,24 @@
 
 .td-skin .td-dice--table {
   min-height: calc(var(--td-die-size) + var(--td-space-2)); /* no jump while nothing is on the table */
-  padding-top: var(--td-space-2);
+  padding: var(--td-space-2) 0;
+}
+
+/* GM: NPCs move by themselves */
+.td-skin .td-auto-next {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: var(--td-space-2);
+  margin-top: calc(-1 * var(--td-space-1));
+  font-size: 0.85rem;
+  color: var(--td-text-muted);
+  cursor: pointer;
+}
+
+.td-skin .td-auto-next:has(input:checked) {
+  color: var(--td-brass-light);
 }
 
 .td-skin .td-die--big {
@@ -659,28 +1010,42 @@
   box-shadow: 0 0 0 3px var(--td-brass), 0 0 14px rgba(232, 204, 150, 0.4), 0 3px 6px rgba(0, 0, 0, 0.45);
 }
 
-.td-skin .td-die-mark,
-.td-skin .td-die-advice {
+.td-skin .td-die--selected::after,
+.td-skin .td-die--hint::before {
   position: absolute;
-  top: -9px;
+  font-family: var(--td-font-body);
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
   display: grid;
   place-items: center;
   width: 1.15rem;
   height: 1.15rem;
   border-radius: 50%;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
-.td-skin .td-die-mark {
+/* Selected: ✓ keep (Zonk) or ↻ reroll (poker) */
+.td-skin .td-die--selected::after {
+  content: "✓";
+  top: -9px;
   right: -9px;
   background: var(--td-brass);
   color: var(--td-ink);
 }
 
-/* Advice from reading the game: a small green mark, apart from the player's own selection */
-.td-skin .td-die-advice {
-  left: -9px;
+.td-skin .td-die--mark-reroll::after {
+  content: "↻";
+}
+
+/* Advice from reading the game: a small green mark under the die, away from the selection mark
+   (and from the neighbour's mark next to it) */
+.td-skin .td-die--hint::before {
+  content: "✦";
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
   background: var(--td-good);
   color: var(--td-ink);
 }
@@ -812,6 +1177,8 @@
 }
 
 .td-skin .td-token {
+  flex: none;
+  box-sizing: border-box;
   width: 0.65rem;
   height: 0.65rem;
   border: 1px solid var(--td-brass);
@@ -858,6 +1225,17 @@
 
 .td-skin .td-ability--active:disabled {
   opacity: 1;
+}
+
+/* Give up: always there for your own seat, set apart by a muted red */
+.td-skin .td-ability--danger {
+  flex: 0 0 auto;
+  color: var(--td-bad);
+}
+
+.td-skin .td-ability--danger:hover:not(:disabled) {
+  border-color: var(--td-bad);
+  color: var(--td-bad);
 }
 
 .td-skin .td-ability--on {
@@ -1161,6 +1539,96 @@
 
 .td-skin .td-npc-details select {
   width: 100%;
+}
+
+/* ===== Stake dialog and rules window in the skin ============================================= */
+
+.td-skin .td-bet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-bet-gold {
+  display: flex;
+  align-items: center;
+  gap: var(--td-space-2);
+  padding: var(--td-space-2) var(--td-space-3);
+}
+
+.td-skin .td-bet-gold .fa-coins {
+  color: var(--td-brass);
+}
+
+.td-skin .td-bet-gold label {
+  flex: 1 1 auto;
+  color: var(--td-text);
+}
+
+.td-skin .td-bet-gold input {
+  width: 5rem;
+}
+
+.td-skin .td-bet-items {
+  max-height: 18rem;
+  padding: var(--td-space-1);
+  scrollbar-width: thin;
+  scrollbar-color: var(--td-line-strong) transparent;
+}
+
+.td-skin .td-bet-item {
+  padding: var(--td-space-1) var(--td-space-2);
+  border-radius: var(--td-radius-s);
+  color: var(--td-text);
+}
+
+.td-skin .td-bet-item + .td-bet-item {
+  border-top: 1px solid var(--td-line);
+}
+
+.td-skin .td-bet-item:has(input[type="checkbox"]:checked) {
+  background: rgba(201, 164, 106, 0.12);
+}
+
+.td-skin .td-bet-item img {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--td-line);
+  border-radius: var(--td-radius-s);
+}
+
+/* Rules: a fixed-height window, the text scrolls */
+.application.td-rules-window .window-content,
+.application.td-rules-window .dialog-content {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--td-line-strong) transparent;
+}
+
+.application.td-rules-window .dialog-content {
+  flex: 1 1 auto;
+}
+
+.td-skin .td-rules h2,
+.td-skin .td-rules h3,
+.td-skin .td-rules strong,
+.td-skin .td-rules b {
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-rules h2,
+.td-skin .td-rules h3 {
+  border-bottom: 1px solid var(--td-line);
+  font-family: var(--td-font-title);
+}
+
+.td-skin.td-rules td,
+.td-skin.td-rules th,
+.td-skin .td-rules td,
+.td-skin .td-rules th {
+  border-bottom: 1px solid var(--td-line);
+  color: var(--td-text);
 }
 
 /* ===== Stake dialog, rules page ============================================================== */
