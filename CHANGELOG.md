@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.10
+
+- Calmer backgrounds: every module window is a soft brown gradient without the fine stripes. The felt keeps
+  its weave (table and Zonk cover), the poker cover its wood grain.
+
 ## 0.15.9
 
 - **Stretching the window down does something now.** The game fills the window's height: the felt takes

@@ -5,8 +5,8 @@
  *                    these follow the Foundry theme.
  *   .td-skin       — Tavern Dice's own look for the game window and the "New game" dialog:
  *                    dark wood, aged brass, ivory dice, muted green felt. It sets every color itself,
- *                    so it looks the same whatever Foundry theme is installed. Textures are CSS only
- *                    and barely visible.
+ *                    so it looks the same whatever Foundry theme is installed. Window backgrounds are
+ *                    soft gradients; only the felt (table, Zonk cover) and the poker cover's wood have texture.
  */
 
 .tavern-dice {
@@ -193,9 +193,8 @@
   --td-font-title: "Modesto Condensed", "Amiri", Georgia, serif;
   --td-font-body: "Signika", "Segoe UI", system-ui, sans-serif;
   --td-die-size: 3.3rem;
-  --td-wood: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 9px),
-             repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 27px),
-             linear-gradient(180deg, #2e2218, #1d150f);
+  /* Window background: a soft brown gradient, lighter at the top — no texture, nothing to distract */
+  --td-wood: radial-gradient(ellipse 120% 80% at 50% 0%, #3a2b1f 0%, #2a1e15 55%, #1d150f 100%);
   --td-gold: linear-gradient(180deg, #d6b983, #b79a64);
   --td-raised: linear-gradient(180deg, #5b4531, #47352a);
 
