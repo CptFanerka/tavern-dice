@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.12
+
+- Spacing in the module's dialogs, all in one system: 16px around the content, 12px between blocks,
+  the buttons 16px under it; form rows, tables and the rules text get the same room.
+- Stake dialog: old leftover styles squeezed the item list (pictures against the edge) — removed. Items have
+  even padding; gold, its amount and the purse line up; fields never run past their panel.
+
 ## 0.15.11
 
 - Fixed: poker round tokens came out in different sizes (squashed when the name column ran short of height,

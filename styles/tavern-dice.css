@@ -284,6 +284,50 @@
   color: var(--td-text-muted);
 }
 
+/* Dialogs of the module (stakes, NPC behaviour, confirmations, rules…): the same spacing everywhere —
+   16px around, 12px between blocks, the buttons 16px under the content */
+.application.td-skin:not(.td-game-window) .window-content {
+  padding: var(--td-space-4);
+}
+
+.application.td-skin .dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-space-3);
+}
+
+.application.td-skin .dialog-content p {
+  margin: 0;
+}
+
+.application.td-skin .dialog-content .form-group {
+  display: flex;
+  align-items: center;
+  gap: var(--td-space-3);
+  margin: 0;
+}
+
+.application.td-skin .dialog-content .form-group > label {
+  flex: 1 1 auto;
+}
+
+.application.td-skin .dialog-content .form-group .form-fields {
+  flex: 1 1 auto;
+}
+
+.application.td-skin .form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-space-2);
+  margin: var(--td-space-4) 0 0;
+  padding: 0;
+  border: none;
+}
+
+.application.td-skin .form-footer button {
+  flex: 1 1 0;
+}
+
 /* ===== Shared pieces of the skin ============================================================= */
 
 .td-skin .td-caps {
@@ -468,7 +512,10 @@
 .td-skin input[type="text"],
 .td-skin input[type="number"],
 .td-skin select {
+  box-sizing: border-box;
+  min-width: 0;
   height: 2rem;
+  padding: 0 var(--td-space-2);
   border: 1px solid var(--td-line-strong);
   border-radius: var(--td-radius-s);
   background: rgba(0, 0, 0, 0.3);
@@ -1630,14 +1677,16 @@
 .td-skin .td-bet {
   display: flex;
   flex-direction: column;
-  gap: var(--td-space-2);
+  gap: var(--td-space-3);
 }
 
+/* Gold: coins, label, amount on one line; what is in the purse under them */
 .td-skin .td-bet-gold {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 6rem;
   align-items: center;
-  gap: var(--td-space-2);
-  padding: var(--td-space-2) var(--td-space-3);
+  gap: var(--td-space-1) var(--td-space-3);
+  padding: var(--td-space-3);
 }
 
 .td-skin .td-bet-gold .fa-coins {
@@ -1645,42 +1694,51 @@
 }
 
 .td-skin .td-bet-gold label {
-  flex: 1 1 auto;
   color: var(--td-text);
 }
 
 .td-skin .td-bet-gold input {
-  width: 5rem;
+  width: 100%;
+}
+
+.td-skin .td-bet-gold .td-muted {
+  grid-column: 2 / -1;
 }
 
 .td-skin .td-bet-items {
   max-height: 18rem;
-  padding: var(--td-space-1);
+  margin: 0;
+  padding: var(--td-space-2);
+  overflow-y: auto;
+  list-style: none;
   scrollbar-width: thin;
   scrollbar-color: var(--td-line-strong) transparent;
 }
 
+/* One item: picture, name, the ✓ mark; the amount (for stacks) after it */
 .td-skin .td-bet-item {
-  padding: var(--td-space-1) var(--td-space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--td-space-3);
+  margin: 0;
+  padding: var(--td-space-2) var(--td-space-3);
+  border: 1px solid transparent;
   border-radius: var(--td-radius-s);
   color: var(--td-text);
 }
 
 .td-skin .td-bet-item + .td-bet-item {
-  margin-top: 2px;
-}
-
-.td-skin .td-bet-item {
-  display: flex;
-  align-items: center;
-  gap: var(--td-space-2);
-  padding: 6px var(--td-space-3);
-  border: 1px solid transparent;
-  border-radius: var(--td-radius-s);
+  margin-top: var(--td-space-1);
 }
 
 .td-skin .td-bet-item input[type="number"] {
-  width: 4rem;
+  flex: none;
+  width: 4.5rem;
+}
+
+.td-skin .td-bet-item .td-muted {
+  flex: none;
+  white-space: nowrap;
 }
 
 .td-skin .td-bet-item-pick {
@@ -1688,7 +1746,7 @@
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: var(--td-space-2);
+  gap: var(--td-space-3);
   min-width: 0;
   cursor: pointer;
 }
@@ -1739,10 +1797,40 @@
 }
 
 .td-skin .td-bet-item img {
+  flex: none;
   width: 28px;
   height: 28px;
   border: 1px solid var(--td-line);
   border-radius: var(--td-radius-s);
+}
+
+/* Rules text: headings, lists and tables with room to breathe */
+.td-skin .td-rules h2,
+.td-skin .td-rules h3 {
+  margin: var(--td-space-4) 0 var(--td-space-2);
+  padding-bottom: var(--td-space-1);
+}
+
+.td-skin .td-rules > :first-child {
+  margin-top: 0;
+}
+
+.td-skin .td-rules p {
+  margin: 0 0 var(--td-space-2);
+}
+
+.td-skin .td-rules ul,
+.td-skin .td-rules ol {
+  margin: 0 0 var(--td-space-3);
+  padding-left: 1.4rem;
+}
+
+.td-skin .td-rules li + li {
+  margin-top: var(--td-space-1);
+}
+
+.td-skin .td-rules table {
+  margin-bottom: var(--td-space-3);
 }
 
 /* Rules: a fixed-height window, the text scrolls */
@@ -1781,39 +1869,6 @@
 
 /* ===== Stake dialog, rules page ============================================================== */
 
-/* Stake dialog */
-.tavern-dice .td-bet-items {
-  max-height: 16rem;
-  overflow-y: auto;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tavern-dice .td-bet-item {
-  display: flex;
-  align-items: center;
-  gap: var(--td-gap);
-  padding: 2px 0;
-}
-
-.tavern-dice .td-bet-item label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--td-gap);
-}
-
-.tavern-dice .td-bet-item img {
-  width: 24px;
-  height: 24px;
-  border: none;
-}
-
-.tavern-dice .td-bet-item input[type="number"] {
-  width: 4rem;
-}
-
 .td-bet-warning {
   color: var(--td-bad, #b23a2e);
   font-weight: bold;
@@ -1827,7 +1882,7 @@
 
 .tavern-dice.td-rules td,
 .tavern-dice.td-rules th {
-  padding: 2px var(--td-gap);
+  padding: var(--td-space-2, 6px) var(--td-space-3, 8px);
   border-bottom: 1px solid var(--td-border-color);
   text-align: left;
 }
