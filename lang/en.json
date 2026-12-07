@@ -31,7 +31,7 @@
       },
       "AutoMoveDelay": {
         "Name": "NPC pause (ms)",
-        "Hint": "How long an NPC \"thinks\" before it moves by itself (\"NPCs move by themselves\" in the game window)."
+        "Hint": "How long an NPC \"thinks\" before it moves by itself (\"Always next\" in the game window)."
       }
     },
     "Die": {
@@ -232,7 +232,7 @@
       "Round": "Round {round}",
       "HistoryEmpty": "No moves yet.",
       "Next": "Next",
-      "NextHint": "The NPC makes its own move: at its level, with skills and cheating as chosen when the game started.",
+      "NextHint": "The NPC makes one move by itself, at its own skill. Right click: \"Always next\".",
       "GmOnly": "Only the GM sees this",
       "WindowTitle": "Tavern / {game}",
       "Journal": {
@@ -250,13 +250,17 @@
       "TurnOf": "{player}'s turn",
       "TurnTotal": "Turn total",
       "NextSub": "The NPC moves itself",
-      "AutoNext": "NPCs move by themselves",
-      "AutoNextHint": "NPCs press \"Next\" themselves, with the pause from the world settings. Switch it off any time.",
       "Bank": {
         "Title": "The pot",
         "Show": "Show who put in what",
         "Hide": "Fold the pot"
-      }
+      },
+      "NextStop": "Stop the NPCs",
+      "NextStopSub": "NPCs are moving by themselves",
+      "NextStopHint": "NPCs stop moving by themselves: from now on by hand or with \"Next\".",
+      "NextAlways": "Always next",
+      "NextAlwaysSub": "NPCs will move by themselves",
+      "NextAlwaysHint": "Click and NPCs move by themselves, with a pause, until the game ends or you stop them. Right click: back to \"Next\"."
     },
     "Invite": {
       "Title": "Challenge: {game}",

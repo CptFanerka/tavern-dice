@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.9
+
+- **Stretching the window down does something now.** The game fills the window's height: the felt takes
+  the extra room and everything on it grows with it — dice and text up to 1.8× (the width still caps the
+  dice, so six always fit). The journal beside the board is as tall as the window; under the board
+  (narrow window) it takes all the height that is left. Shorter than its content, the window scrolls.
+- The journal also widens with the window: about a third of it, between 17 and 28 rem.
+
+## 0.15.8
+
+- **"Next" → "Always next" with a right click.** A right click on the GM's "Next" switches it to "Always next";
+  clicking that lets NPCs move by themselves. While they do, the button reads "Stop the NPCs" (on every turn).
+  The separate "NPCs move by themselves" switch is gone.
+- No more plain checkboxes: "Play for stakes" is a switch; items in the stake dialog are rows that light up
+  in brass with a round ✓ mark.
+
 ## 0.15.7
 
 - **The game window adapts to its width** (container queries, so it follows the window, not the screen):

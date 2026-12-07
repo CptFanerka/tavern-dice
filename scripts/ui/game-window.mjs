@@ -34,18 +34,17 @@ const JOURNAL_KEY = `${MODULE_ID}.journalOpen`;
 export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     // td-skin: Tavern Dice's own look (wood, brass, felt), whatever Foundry theme is installed.
-    classes: ["tavern-dice", "td-skin", "td-app"],
+    classes: ["tavern-dice", "td-skin", "td-app", "td-game-window"],
     position: { width: BOARD_WIDTH, height: "auto" },
     window: { title: "TAVERN.Title", icon: "fas fa-dice", resizable: true },
     actions: {
       toggleDie: GameWindow.#onToggleDie,
       control: GameWindow.#onControl,
-      autoMove: GameWindow.#onAutoMove,
+      next: GameWindow.#onNext,
       forfeit: GameWindow.#onForfeit,
       rules: GameWindow.#onRules,
       endGame: GameWindow.#onEndGame,
       toggleJournal: GameWindow.#onToggleJournal,
-      toggleAutoNext: GameWindow.#onToggleAutoNext,
       toggleBank: GameWindow.#onToggleBank,
       skillReroll: GameWindow.#onSkillReroll,
       skillCheat: GameWindow.#onSkillCheat,
@@ -67,6 +66,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.messageId = messageId;
     this.journalOpen = journalOpen;
     this.bankOpen = false; // the pot's details, folded under the scoreboard
+    this.nextMode = "once"; // GM's "Next" button: one NPC move ("once") or "always" (right click switches)
     this.selection = new Set();
     this.selectionVersion = null; // selection is reset whenever the game moves on
     this.pending = false;         // a request is on its way to the GM: buttons are locked
@@ -242,6 +242,8 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     // Main button on the right, as in the mockup: secondary ones first.
     actions.sort((a, b) => Number(a.primary) - Number(b.primary));
 
+    const next = nextButton(session, { active, canAct, mode: this.nextMode, pending: this.pending });
+
     return {
       canEndGame: active && game.user.isGM,
       layout,
@@ -264,11 +266,8 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         analysisFailed: canAct && skills.analyzed === false
       },
       actions,
-      showNext: canAct && canUseAutoMove(session),
-      nextDisabled: this.pending,
-      // GM: let NPCs press "Next" by themselves, in the background (shown while there are NPCs at the table).
-      autoNext: game.user.isGM && active && session.seats.some(s => s.userId === null && !s.forfeited)
-        ? { on: Boolean(session.autoNext) } : null,
+      next,
+      showActions: actions.length > 0 || Boolean(next),
       abilities: abilitiesView(session, gameDef, { canAct, current, oneDie: selection.length === 1, pending: this.pending }),
       journal: this.journalOpen ? historyByRound(session, gameUi, names) : []
     };
@@ -277,11 +276,46 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Keep the newest journal line in view. Tumbling dice are pure CSS (blank faces). */
   _onRender(context, options) {
     super._onRender?.(context, options);
+    this.#applyScale();
+    // Right click on "Next": switch between one move and "Always next" (not while NPCs already move alone).
+    this.element?.querySelector('[data-action="next"]')?.addEventListener("contextmenu", event => {
+      event.preventDefault();
+      const session = getSession(game.messages.get(this.messageId));
+      if (session?.autoNext) return;
+      this.nextMode = this.nextMode === "always" ? "once" : "always";
+      this.render();
+    });
     // "End game" only while the game is running.
     const end = this.element?.querySelector(".td-header-end");
     if (end) end.hidden = !context.canEndGame;
     const journal = this.element?.querySelector(".td-journal-scroll");
     if (journal) journal.scrollTop = journal.scrollHeight;
+  }
+
+  /**
+   * Taller window, bigger table: the height the window had on its own ("auto", first render) is the
+   * base; stretching it down scales the table (dice, text on the felt) by height / base, from 1 to 1.8.
+   * The extra room itself goes to the table and to the journal (CSS).
+   */
+  setPosition(position) {
+    const result = super.setPosition(position);
+    this.#applyScale();
+    return result;
+  }
+
+  #applyScale() {
+    const element = this.element;
+    if (!element) return;
+    const height = this.position?.height;
+    if (typeof height !== "number") {
+      // Sized by its content: remember that height as the base, no scaling.
+      if (element.offsetHeight > 0) this.baseHeight = element.offsetHeight;
+      element.style.setProperty("--td-scale", "1");
+      return;
+    }
+    const base = this.baseHeight || height;
+    const scale = Math.min(1.8, Math.max(1, height / base));
+    element.style.setProperty("--td-scale", scale.toFixed(3));
   }
 
   _onClose(options) {
@@ -310,8 +344,22 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
-  static async #onAutoMove() {
-    if (this.pending) return;
+  /**
+   * The GM's "Next": one NPC move; in "always" mode it lets NPCs move by themselves from now on;
+   * while they do, it stops them.
+   */
+  static async #onNext() {
+    const session = getSession(game.messages.get(this.messageId));
+    if (!session || this.pending) return;
+    if (session.autoNext) {
+      await requestAutoNext({ messageId: this.messageId, on: false });
+      return;
+    }
+    if (this.nextMode === "always") {
+      this.nextMode = "once";
+      await requestAutoNext({ messageId: this.messageId, on: true });
+      return;
+    }
     this.lock();
     await autoMove({ messageId: this.messageId });
   }
@@ -320,11 +368,6 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onToggleBank() {
     this.bankOpen = !this.bankOpen;
     this.render();
-  }
-
-  /** GM: NPCs move by themselves (or stop doing so). */
-  static async #onToggleAutoNext(event, target) {
-    await requestAutoNext({ messageId: this.messageId, on: target.checked });
   }
 
   /** Show or hide the journal column; the window grows or shrinks by its width. */
@@ -440,6 +483,31 @@ function seatView(session, gameUi, index, { active, current, canAct }) {
     isWinner: session.winners?.includes(index) ?? false,
     forfeited: Boolean(seat.forfeited),
     canForfeit: active && !seat.forfeited && canForfeitSeat(seat, game.user)
+  };
+}
+
+/**
+ * The GM's "Next" button, or null. Shown on an NPC's turn; while NPCs move by themselves it is shown on
+ * every turn as "Stop NPCs", so the GM can always take the wheel back.
+ */
+function nextButton(session, { active, canAct, mode, pending }) {
+  if (!game.user.isGM || !active) return null;
+  const t = key => game.i18n.localize(key);
+  if (session.autoNext) {
+    return {
+      mode: "stop", icon: "fa-stop", label: t("TAVERN.Ui.NextStop"), sub: t("TAVERN.Ui.NextStopSub"),
+      tooltip: t("TAVERN.Ui.NextStopHint"), disabled: false
+    };
+  }
+  if (!canAct || !canUseAutoMove(session)) return null;
+  const always = mode === "always";
+  return {
+    mode: always ? "always" : "once",
+    icon: always ? "fa-forward-fast" : "fa-forward-step",
+    label: t(always ? "TAVERN.Ui.NextAlways" : "TAVERN.Ui.Next"),
+    sub: t(always ? "TAVERN.Ui.NextAlwaysSub" : "TAVERN.Ui.NextSub"),
+    tooltip: t(always ? "TAVERN.Ui.NextAlwaysHint" : "TAVERN.Ui.NextHint"),
+    disabled: pending
   };
 }
 

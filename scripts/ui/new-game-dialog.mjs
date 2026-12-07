@@ -139,8 +139,10 @@ export async function openNewGameDialog(previous = null) {
 
       <section class="td-newgame-section">
         <span class="td-caps">${esc(t("TAVERN.Ui.NewGame.Stakes"))}</span>
-        <label class="td-check">
-          <input type="checkbox" name="bet" ${previous?.bet ? "checked" : ""}> <i class="fas fa-coins"></i> ${esc(t("TAVERN.Bet.PlayForStakes"))}
+        <label class="td-switch-label">
+          <input type="checkbox" class="td-switch-input" name="bet" ${previous?.bet ? "checked" : ""}>
+          <span class="td-switch" aria-hidden="true"></span>
+          ${esc(t("TAVERN.Bet.PlayForStakes"))}
         </label>
         <p class="td-muted">${esc(t(isGM ? "TAVERN.Bet.HintGM" : "TAVERN.Bet.HintPlayer"))}</p>
       </section>

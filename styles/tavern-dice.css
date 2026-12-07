@@ -409,6 +409,23 @@
   opacity: 0.75;
 }
 
+/* "Always next" (after a right click) and "Stop the NPCs": set apart from a plain "Next" */
+.td-skin .td-btn--next-always {
+  border-color: var(--td-brass-light);
+  color: var(--td-brass-light);
+  box-shadow: inset 0 0 0 1px rgba(232, 204, 150, 0.35), 0 0 12px rgba(232, 204, 150, 0.2);
+}
+
+.td-skin .td-btn--next-stop {
+  border-color: var(--td-bad);
+  color: var(--td-bad);
+}
+
+.td-skin .td-btn--next-stop:hover:not(:disabled) {
+  border-color: var(--td-bad);
+  color: var(--td-bad);
+}
+
 /* The main action: gold */
 .td-skin .td-btn--primary,
 .application.td-skin .form-footer button[data-action="ok"],
@@ -474,47 +491,9 @@
   box-shadow: 0 0 0 1px var(--td-brass-light);
 }
 
-/* Checkboxes: drawn here (themes restyle native ones their own way) — a dark box, brass when ticked */
-.td-skin input[type="checkbox"]:not(.td-switch-input) {
-  appearance: none;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-  border: 1px solid var(--td-line-strong);
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.3);
-  cursor: pointer;
-}
-
-.td-skin input[type="checkbox"]:not(.td-switch-input)::before {
-  content: "";
-  width: 0.55rem;
-  height: 0.3rem;
-  margin-top: -2px;
-  border-bottom: 2px solid var(--td-ink);
-  border-left: 2px solid var(--td-ink);
-  opacity: 0;
-  transform: rotate(-45deg);
-}
-
-.td-skin input[type="checkbox"]:not(.td-switch-input):checked {
-  border-color: var(--td-brass-light);
-  background: var(--td-gold);
-}
-
-.td-skin input[type="checkbox"]:not(.td-switch-input):checked::before {
-  opacity: 1;
-}
-
-.td-skin input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--td-brass-light);
-  outline-offset: 2px;
-}
-
-/* A switch for on/off settings (NPCs moving by themselves): the real checkbox is invisible on top of it */
+/* No plain checkboxes in the skin: an on/off setting is a switch, a choice from a list is a row that lights up.
+   The real checkbox stays (keyboard, forms) but is invisible. */
+.td-skin .td-hidden-check,
 .td-skin .td-switch-input {
   position: absolute;
   width: 1px;
@@ -563,14 +542,24 @@
 
 /* ===== Game window =========================================================================== */
 
+/* The game fills the window's height: when it is stretched down, the extra room goes to the table
+   (and the journal beside it, which is as tall as the board). Shorter than its content: it scrolls. */
+.application.td-game-window .window-content {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
 .td-skin .td-game {
   display: grid;
+  flex: 1 0 auto;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--td-space-3);
 }
 
+/* The journal widens with the window too: about a third of it, between 17rem and 28rem */
 .td-skin .td-game--journal {
-  grid-template-columns: minmax(0, 1fr) 17rem;
+  grid-template-columns: minmax(0, 1fr) clamp(17rem, 34cqi, 28rem);
 }
 
 .td-skin .td-board {
@@ -911,8 +900,10 @@
 .td-skin .td-table {
   position: relative;
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--td-space-3);
   padding: var(--td-space-4);
   border: 1px solid var(--td-line-strong);
@@ -972,7 +963,10 @@
 }
 
 .td-skin .td-table {
-  --td-die-size: clamp(2.2rem, 9cqi, 3.3rem); /* cqi: % of the board's width */
+  /* cqi: % of the board's width. --td-scale grows when the window is stretched down (game-window.mjs);
+     the width still caps the dice, so six of them always fit in a row. */
+  --td-die-size: clamp(2.2rem, min(calc(9cqi * var(--td-scale, 1)), 13cqi), calc(3.3rem * var(--td-scale, 1)));
+  font-size: calc(1rem * (0.6 + 0.4 * var(--td-scale, 1)));
 }
 
 .td-skin .td-dice--table {
@@ -980,21 +974,14 @@
   padding: var(--td-space-2) 0;
 }
 
-/* GM: NPCs move by themselves */
-.td-skin .td-auto-next {
+/* A switch with its text */
+.td-skin .td-switch-label {
   position: relative;
   display: inline-flex;
-  align-self: flex-end;
   align-items: center;
   gap: var(--td-space-2);
-  margin-top: calc(-1 * var(--td-space-1));
-  font-size: 0.85rem;
-  color: var(--td-text-muted);
+  color: var(--td-text);
   cursor: pointer;
-}
-
-.td-skin .td-auto-next:has(input:checked) {
-  color: var(--td-brass-light);
 }
 
 .td-skin .td-die--big {
@@ -1133,7 +1120,7 @@
 }
 
 .td-skin .td-row {
-  --td-die-size: clamp(1.9rem, 7cqi, 2.6rem);
+  --td-die-size: clamp(1.9rem, min(calc(7cqi * var(--td-scale, 1)), 9cqi), calc(2.6rem * var(--td-scale, 1)));
   display: grid;
   grid-template-columns: minmax(8.5rem, 1.1fr) auto minmax(6.5rem, 1fr);
   align-items: center;
@@ -1369,13 +1356,14 @@
 
 /* Not enough room for the journal next to the board: it goes under it */
 @container td-window (max-width: 720px) {
+  /* Under the board the journal takes whatever height is left (at least 16rem) */
   .td-skin .td-game--journal {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(16rem, 1fr);
   }
 
   .td-skin .td-journal {
-    height: 16rem;
-    min-height: 0;
+    min-height: 16rem;
   }
 }
 
@@ -1429,7 +1417,7 @@
   }
 
   .td-skin .td-row {
-    --td-die-size: clamp(1.9rem, 12cqi, 2.6rem);
+    --td-die-size: clamp(1.9rem, min(calc(12cqi * var(--td-scale, 1)), 15cqi), calc(2.6rem * var(--td-scale, 1)));
   }
 }
 
@@ -1472,16 +1460,10 @@
   gap: var(--td-space-2);
 }
 
-.td-skin .td-newgame-section .form-group > label,
-.td-skin .td-check {
+.td-skin .td-newgame-section .form-group > label {
   color: var(--td-text);
 }
 
-.td-skin .td-check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--td-space-2);
-}
 
 .td-skin .td-newgame-hints p {
   margin: 0 0 var(--td-space-1);
@@ -1677,11 +1659,75 @@
 }
 
 .td-skin .td-bet-item + .td-bet-item {
-  border-top: 1px solid var(--td-line);
+  margin-top: 2px;
 }
 
-.td-skin .td-bet-item:has(input[type="checkbox"]:checked) {
-  background: rgba(201, 164, 106, 0.12);
+.td-skin .td-bet-item {
+  display: flex;
+  align-items: center;
+  gap: var(--td-space-2);
+  padding: 6px var(--td-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--td-radius-s);
+}
+
+.td-skin .td-bet-item input[type="number"] {
+  width: 4rem;
+}
+
+.td-skin .td-bet-item-pick {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--td-space-2);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.td-skin .td-bet-item-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-skin .td-bet-item:hover {
+  background: rgba(201, 164, 106, 0.06);
+}
+
+/* Picked: the row lights up in brass, a round mark like the one on a kept die */
+.td-skin .td-bet-item:has(.td-hidden-check:checked) {
+  border-color: var(--td-brass);
+  background: rgba(201, 164, 106, 0.14);
+}
+
+.td-skin .td-bet-item:has(.td-hidden-check:focus-visible) {
+  outline: 2px solid var(--td-brass-light);
+  outline-offset: 1px;
+}
+
+.td-skin .td-pick-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid var(--td-line-strong);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.td-skin .td-hidden-check:checked ~ .td-pick-mark {
+  border-color: var(--td-brass-light);
+  background: var(--td-brass);
+  color: var(--td-ink);
+}
+
+.td-skin .td-hidden-check:checked ~ .td-pick-mark::before {
+  content: "✓";
 }
 
 .td-skin .td-bet-item img {

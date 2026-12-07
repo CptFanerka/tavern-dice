@@ -149,7 +149,7 @@
       {{/if}}
     </section>
 
-    {{#if actions.length}}
+    {{#if showActions}}
       <div class="td-actions">
         {{#each actions}}
           <button type="button" class="td-btn td-btn--big {{#if primary}}td-btn--primary{{/if}}" data-action="control"
@@ -158,22 +158,16 @@
             {{#if sub}}<span class="td-btn-sub">{{sub}}</span>{{/if}}
           </button>
         {{/each}}
-        {{#if showNext}}
-          <button type="button" class="td-btn td-btn--big td-btn--next" data-action="autoMove" {{#if nextDisabled}}disabled{{/if}}
-                  data-tooltip="{{localize "TAVERN.Ui.NextHint"}}">
-            <span class="td-btn-label"><i class="fas fa-forward-step"></i> {{localize "TAVERN.Ui.Next"}}</span>
-            <span class="td-btn-sub">{{localize "TAVERN.Ui.NextSub"}}</span>
+        {{!-- GM: "Next" (one NPC move); right click turns it into "Always next"; while NPCs move by
+              themselves it becomes "Stop NPCs" and stays visible on every turn --}}
+        {{#if next}}
+          <button type="button" class="td-btn td-btn--big td-btn--next td-btn--next-{{next.mode}}" data-action="next"
+                  data-tooltip="{{next.tooltip}}" {{#if next.disabled}}disabled{{/if}}>
+            <span class="td-btn-label"><i class="fas {{next.icon}}"></i> {{next.label}}</span>
+            <span class="td-btn-sub">{{next.sub}}</span>
           </button>
         {{/if}}
       </div>
-    {{/if}}
-
-    {{#if autoNext}}
-      <label class="td-auto-next" data-tooltip="{{localize "TAVERN.Ui.AutoNextHint"}}">
-        <input type="checkbox" class="td-switch-input" data-action="toggleAutoNext" {{#if autoNext.on}}checked{{/if}}>
-        <span class="td-switch" aria-hidden="true"></span>
-        {{localize "TAVERN.Ui.AutoNext"}}
-      </label>
     {{/if}}
 
     <div class="td-abilities">

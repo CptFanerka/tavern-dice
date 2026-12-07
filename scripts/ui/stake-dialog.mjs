@@ -26,10 +26,11 @@ export async function pickStake(actor, { gold = 0, confirmLabel = "TAVERN.Bet.Co
 
   const rows = items.map(item => `
     <li class="td-bet-item">
-      <label>
-        <input type="checkbox" data-item-id="${esc(item.id)}" data-item-name="${esc(item.name)}">
+      <label class="td-bet-item-pick">
+        <input type="checkbox" class="td-hidden-check" data-item-id="${esc(item.id)}" data-item-name="${esc(item.name)}">
         <img src="${esc(item.img)}" alt="">
-        <span>${esc(item.name)}</span>
+        <span class="td-bet-item-name">${esc(item.name)}</span>
+        <span class="td-pick-mark" aria-hidden="true"></span>
       </label>
       ${item.quantity > 1 ? `<input type="number" data-item-qty="${esc(item.id)}" value="1" min="1" max="${item.quantity}" step="1">
         <span class="td-muted">/ ${item.quantity}</span>` : ""}

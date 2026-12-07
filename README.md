@@ -37,7 +37,7 @@ Both games have a rules page in the game (the **?** button).
   - Checks use the D&D 5e roll dialog: advantage, disadvantage, a situational bonus (Bardic Inspiration,
     Guidance), and whatever the system applies from the character sheet.
 - **NPCs, your way.** The GM plays an NPC by hand, or presses **Next** and the NPC makes its own move at its
-  dice skill (the dice set check modifier). Tick **NPCs move by themselves** and they play in the background.
+  dice skill (the dice set check modifier). Right-click **Next** for **Always next**, and NPCs play in the background.
   Chosen per NPC when the game starts: whether it cheats (never / sometimes / whenever it can). Only the GM
   sees a cheat attempt.
 - **A look of its own.** Dark wood, brass and green felt, the same in any Foundry theme: players and the pot above
