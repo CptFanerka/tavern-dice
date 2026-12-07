@@ -2,6 +2,9 @@
 
 ## 0.15.6
 
+- Release build: also runs when a `v…` tag is pushed (the release is created if missing), and by hand
+  for an existing tag (Actions → Release → Run workflow).
+
 - The winner stands out: their scoreboard chip (poker: their row) turns gold, and the table shows
   a gold "X wins" plate.
 - Dice poker, game over: no more "waiting for their turn"; hands are shown as final.

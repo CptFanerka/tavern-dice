@@ -1,23 +1,45 @@
-# Builds the module when a release is published on GitHub:
+# Builds the module and attaches it to a GitHub release:
 #   1. runs the tests;
 #   2. writes the version (from the tag, e.g. v0.12.1 -> 0.12.1) and the download links into module.json;
-#   3. zips the module and attaches module.json + module.zip to the release.
+#   3. zips the module and attaches module.json + module.zip to the release (creating it if needed).
+#
+# It runs when:
+#   - a tag "v…" is pushed (git push origin v0.15.6) — the release is created if there is none yet;
+#   - a release is published on GitHub (Releases → Draft a new release → Publish);
+#   - by hand: Actions → Release → Run workflow, with a tag — to rebuild the files of an existing release.
+#
 # Foundry installs and updates the module from:
 #   https://github.com/<owner>/<repo>/releases/latest/download/module.json
 name: Release
 
 on:
+  push:
+    tags: ["v*"]
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the release to build, e.g. v0.15.6"
+        required: true
 
 permissions:
   contents: write
 
+# A tag push and the release it leads to may both start a run: one build per tag at a time.
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -28,12 +50,12 @@ jobs:
 
       - name: Version and links in module.json
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           REPO="https://github.com/${GITHUB_REPOSITORY}"
           jq --arg version "$VERSION" \
              --arg url "$REPO" \
              --arg manifest "$REPO/releases/latest/download/module.json" \
-             --arg download "$REPO/releases/download/${GITHUB_REF_NAME}/module.zip" \
+             --arg download "$REPO/releases/download/${TAG}/module.zip" \
              '.version = $version
               | .url = $url
               | .manifest = $manifest
@@ -54,6 +76,9 @@ jobs:
       - name: Attach to the release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
           files: |
             module.json
             module.zip
+          overwrite_files: true
+          make_latest: true

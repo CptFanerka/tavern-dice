@@ -66,8 +66,10 @@ First to win 2 rounds (setting) wins.
 
 ## Releases
 
-Publishing a GitHub release with a tag like `v0.12.1` runs `.github/workflows/release.yml`: tests,
-version and links written into module.json, `module.zip` + `module.json` attached to the release.
+Pushing a tag like `v0.12.1` (or publishing a GitHub release with it) runs `.github/workflows/release.yml`:
+tests, version and links written into module.json, `module.zip` + `module.json` attached to the release —
+the release is created if the tag has none. To rebuild the files of an existing release:
+Actions → Release → Run workflow, with its tag.
 
 ## Tests
 
