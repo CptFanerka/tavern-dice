@@ -24,6 +24,7 @@ import { openRules } from "./rules.mjs";
 import { pickStake } from "./stake-dialog.mjs";
 import { npcStyleSelects, readNpcStyle } from "./npc-style.mjs";
 import { refFor, resolveActor } from "../core/actors.mjs";
+import { dieIconHtml } from "./die-icon.mjs";
 
 const MAX_SEATS = 4;
 
@@ -57,30 +58,49 @@ export async function openNewGameDialog(previous = null) {
   };
 
   const games = listGames();
-  const gameOptions = games
-    .map(g => `<option value="${esc(g.id)}" ${g.id === previous?.gameId ? "selected" : ""}>${esc(t(g.titleKey))}</option>`)
-    .join("");
+  const chosenGame = games.some(g => g.id === previous?.gameId) ? previous.gameId : games[0]?.id;
 
-  const seatRows = Array.from({ length: MAX_SEATS }, (_, i) => {
+  // The game menu: a card per game with a cover drawn by CSS (felt or wood, a few dice on it).
+  const gameCards = games.map(g => {
+    const card = g.card ?? {};
+    const facts = card.factsKey ? t(card.factsKey) : game.i18n.format("TAVERN.Ui.NewGame.Dice", { count: g.diceCount });
+    return `
+    <label class="td-game-card">
+      <input type="radio" name="gameId" value="${esc(g.id)}" ${g.id === chosenGame ? "checked" : ""}>
+      <span class="td-cover td-cover--${card.cover === "wood" ? "wood" : "felt"}">${coverDice(g.diceCount, card.cover)}</span>
+      <span class="td-game-card-title">${esc(t(g.titleKey))}</span>
+      ${card.taglineKey ? `<span class="td-muted">${esc(t(card.taglineKey))}</span>` : ""}
+      <span class="td-game-card-facts">${esc(facts)}</span>
+      <button type="button" class="td-icon-btn td-game-card-rules" data-open-rules="${esc(g.id)}"
+              data-tooltip="${esc(t("TAVERN.Ui.Rules"))}"><i class="fas fa-question"></i></button>
+    </label>`;
+  }).join("");
+
+  // Seats: a card each, with the portrait of whoever is chosen; NPC behaviour folds away.
+  const seatCards = Array.from({ length: MAX_SEATS }, (_, i) => {
     const label = !isGM && i === 0
       ? t("TAVERN.Ui.Challenge.You")
       : game.i18n.format(isGM ? "TAVERN.Ui.NewGame.Seat" : "TAVERN.Ui.Challenge.Opponent", { number: isGM ? i + 1 : i });
-    // GM: how this seat plays when it is an NPC and the GM presses "Next" (ignored for player characters).
-    const autoBox = isGM ? npcStyleSelects(`seat${i}`, prefill[i]?.style) : "";
+    const npc = isGM ? `
+        <details class="td-npc-details">
+          <summary>${esc(t("TAVERN.Ui.NewGame.NpcBehaviour"))}</summary>
+          ${npcStyleSelects(`seat${i}`, prefill[i]?.style)}
+        </details>` : "";
     return `
-    <div class="form-group">
-      <label>${esc(label)}</label>
-      <div class="form-fields">
+    <div class="td-seat-card" data-seat="${i}">
+      <span class="td-avatar" data-avatar>${i + 1}</span>
+      <div class="td-seat-card-body">
+        <span class="td-caps">${esc(label)}</span>
         <div class="td-picker" data-choices="${i === 0 ? "own" : "others"}">
           <input type="text" class="td-picker-input" name="actor${i}" autocomplete="off"
                  placeholder="${esc(t("TAVERN.Ui.NewGame.Search"))}" value="${esc(prefill[i]?.text ?? "")}">
           <ul class="td-picker-list" hidden></ul>
-        </div>${autoBox}
+        </div>${npc}
       </div>
     </div>`;
   }).join("");
 
-  // Options of every game (e.g. points to win). Only the selected game's block is shown.
+  // Options of every game (e.g. points to win). Only the chosen game's block is shown.
   const optionBlocks = games.map(g => {
     const fields = g.optionFields ?? [];
     if (fields.length === 0) return "";
@@ -93,45 +113,58 @@ export async function openNewGameDialog(previous = null) {
                  min="${field.min ?? ""}" max="${field.max ?? ""}" step="${field.step ?? 1}">
         </div>
       </div>`).join("");
-    return `<fieldset data-game-options="${esc(g.id)}"><legend>${esc(t(g.titleKey))}</legend>${rows}</fieldset>`;
+    return `<div data-game-options="${esc(g.id)}">${rows}</div>`;
   }).join("");
 
   const hints = isGM
-    ? [t("TAVERN.Ui.NewGame.Hint"), t("TAVERN.Ui.NewGame.PlayHint"), t("TAVERN.Ui.NewGame.TokensHint")]
+    ? [t("TAVERN.Ui.NewGame.Hint"), t("TAVERN.Ui.NewGame.TokensHint")]
     : [t("TAVERN.Ui.Challenge.Hint"), t("TAVERN.Ui.Challenge.TokensHint")];
 
   const content = `
-    <div class="form-group">
-      <label>${esc(t("TAVERN.Ui.NewGame.Game"))}</label>
-      <div class="form-fields">
-        <select name="gameId">${gameOptions}</select>
-        <button type="button" class="td-icon-button" data-open-rules data-tooltip="${esc(t("TAVERN.Ui.Rules"))}">
-          <i class="fas fa-question"></i>
-        </button>
-      </div>
-    </div>
-    ${optionBlocks}
-    <div class="form-group">
-      <label class="checkbox">
-        <input type="checkbox" name="bet" ${previous?.bet ? "checked" : ""}> <i class="fas fa-coins"></i> ${esc(t("TAVERN.Bet.PlayForStakes"))}
-      </label>
-      <p class="hint">${esc(t(isGM ? "TAVERN.Bet.HintGM" : "TAVERN.Bet.HintPlayer"))}</p>
-    </div>
-    ${seatRows}
-    ${hints.map(hint => `<p class="hint">${esc(hint)}</p>`).join("")}`;
+    <div class="td-newgame">
+      <header class="td-newgame-head">
+        <h2 class="td-newgame-title">${esc(t("TAVERN.Ui.NewGame.Menu"))}</h2>
+        <p class="td-muted">${esc(t("TAVERN.Ui.NewGame.MenuHint"))}</p>
+      </header>
+      <div class="td-game-cards">${gameCards}</div>
+
+      ${optionBlocks ? `<section class="td-newgame-section">
+        <span class="td-caps">${esc(t("TAVERN.Ui.NewGame.WinConditions"))}</span>${optionBlocks}
+      </section>` : ""}
+
+      <section class="td-newgame-section">
+        <span class="td-caps">${esc(t("TAVERN.Ui.NewGame.Players"))}</span>
+        <div class="td-seat-cards">${seatCards}</div>
+      </section>
+
+      <section class="td-newgame-section">
+        <span class="td-caps">${esc(t("TAVERN.Ui.NewGame.Stakes"))}</span>
+        <label class="td-check">
+          <input type="checkbox" name="bet" ${previous?.bet ? "checked" : ""}> <i class="fas fa-coins"></i> ${esc(t("TAVERN.Bet.PlayForStakes"))}
+        </label>
+        <p class="td-muted">${esc(t(isGM ? "TAVERN.Bet.HintGM" : "TAVERN.Bet.HintPlayer"))}</p>
+      </section>
+
+      <footer class="td-newgame-hints">${hints.map(hint => `<p class="td-muted">${esc(hint)}</p>`).join("")}</footer>
+    </div>`;
 
   const form = await foundry.applications.api.DialogV2.prompt({
     window: { title: isGM ? "TAVERN.Ui.NewGame.Title" : "TAVERN.Ui.Challenge.Title", icon: "fas fa-dice" },
-    position: { width: isGM ? 680 : 520 }, // the GM also gets the NPC selects on each row
+    position: { width: 640 },
     content,
     rejectClose: false,
-    classes: ["tavern-dice"],
+    classes: ["tavern-dice", "td-skin", "td-app"],
     render: (event, dialog) => {
       const root = dialog?.element ?? dialog;
       showOptionsOfSelectedGame(root);
-      root.querySelector("[data-open-rules]")?.addEventListener("click", () =>
-        openRules(root.querySelector('select[name="gameId"]').value));
+      for (const button of root.querySelectorAll("[data-open-rules]")) {
+        button.addEventListener("click", event => {
+          event.preventDefault();
+          openRules(button.dataset.openRules);
+        });
+      }
       attachActorPickers(root, lists, groupLabel);
+      showPortraits(root, lists, names);
     },
     ok: {
       label: isGM ? "TAVERN.Ui.NewGame.Start" : "TAVERN.Ui.Challenge.Send",
@@ -184,17 +217,61 @@ export async function openNewGameDialog(previous = null) {
   ui.notifications.info(t("TAVERN.Ui.Challenge.Sent"));
 }
 
-/** Show only the option block of the chosen game, and switch it when the choice changes. */
+/** Show only the option block of the chosen game, and switch it when another card is picked. */
 function showOptionsOfSelectedGame(root) {
-  const select = root?.querySelector?.('select[name="gameId"]');
-  if (!select) return;
+  const radios = [...(root?.querySelectorAll?.('input[name="gameId"]') ?? [])];
+  if (radios.length === 0) return;
   const update = () => {
-    for (const block of root.querySelectorAll("[data-game-options]")) {
-      block.hidden = block.dataset.gameOptions !== select.value;
-    }
+    const chosen = radios.find(radio => radio.checked)?.value;
+    for (const block of root.querySelectorAll("[data-game-options]")) block.hidden = block.dataset.gameOptions !== chosen;
   };
-  select.addEventListener("change", update);
+  for (const radio of radios) radio.addEventListener("change", update);
   update();
+}
+
+/**
+ * Each seat card shows the portrait of the chosen character (or its initial). The NPC section is
+ * hidden for a player's character: the player plays it, not the GM.
+ */
+function showPortraits(root, lists, names) {
+  for (const card of root.querySelectorAll(".td-seat-card")) {
+    const input = card.querySelector(".td-picker-input");
+    const avatar = card.querySelector("[data-avatar]");
+    const npc = card.querySelector(".td-npc-details");
+    const list = card.querySelector(".td-picker")?.dataset.choices === "own" ? lists.own : lists.others;
+    const fallback = String(Number(card.dataset.seat) + 1);
+    const update = () => {
+      const ref = input.value.trim() ? resolveActorChoice(list, input.value, names) : null;
+      const actor = ref ? resolveActor(ref) : null;
+      const img = actor?.img && !/mystery-man/u.test(actor.img) ? actor.img : null;
+      avatar.replaceChildren();
+      if (img) {
+        const picture = document.createElement("img");
+        picture.src = img;
+        picture.alt = "";
+        avatar.append(picture);
+      } else {
+        avatar.textContent = actor ? (names.get(ref) ?? actor.name ?? "?").trim()[0]?.toUpperCase() ?? "?" : fallback;
+      }
+      card.classList.toggle("td-seat-card--empty", !actor);
+      if (npc) npc.hidden = Boolean(actor?.hasPlayerOwner);
+    };
+    for (const type of ["input", "change", "blur"]) input.addEventListener(type, update);
+    update();
+  }
+}
+
+/** A few dice on a game's cover: scattered on felt, or in a row on wood. Pure CSS, no pictures. */
+const COVER_SPOTS = {
+  felt: [[18, 30, -12], [38, 58, 8], [52, 22, 15], [66, 54, -6], [30, 12, 4], [78, 26, 20]],
+  wood: [[14, 46, -8], [31, 40, 5], [48, 44, -3], [65, 38, 9], [82, 45, -5]]
+};
+
+function coverDice(count, cover) {
+  const spots = COVER_SPOTS[cover === "wood" ? "wood" : "felt"];
+  const faces = [5, 3, 6, 2, 4, 1];
+  return spots.slice(0, Math.max(1, Math.min(count ?? spots.length, spots.length))).map(([x, y, turn], i) =>
+    `<span class="td-die td-cover-die" style="left:${x}%;top:${y}%;--td-turn:${turn}deg">${dieIconHtml(faces[i % faces.length])}</span>`).join("");
 }
 
 function readForm(form, isGM) {

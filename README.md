@@ -39,7 +39,9 @@ Both games have a rules page in the game (the **?** button).
 - **NPCs, your way.** The GM plays an NPC by hand, or presses **Next** and the NPC makes its own move — at the
   level of a novice, an amateur or a master, or by its dice set check modifier. Chosen per NPC when the
   game starts: whether it cheats (never / sometimes / whenever it can). Only the GM sees a cheat attempt.
-- **Clear and quiet.** A game window with the dice and the score, and the whole game next to it, round by round;
+- **A look of its own.** Dark wood, brass and green felt, the same in any Foundry theme: players and the pot above
+  the table, ivory dice with pips, big buttons for the move, abilities that never jump around, and a game journal
+  by rounds that folds away;
   only a compact scoreboard in the chat; a soft dice sound only for the players of the game; giving up and an early end with all stakes
   returned.
 - **Fair by design.** All dice are rolled and all rules are checked on the GM's client. A player can't fake

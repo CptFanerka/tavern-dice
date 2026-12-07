@@ -27,6 +27,7 @@ export const pokerGame = {
   players: { min: 2, max: 4 },
   diceCount: DICE,
   rulesKey: "TAVERN.Poker.Rules",
+  card: { taglineKey: "TAVERN.Poker.Card.Tagline", factsKey: "TAVERN.Poker.Card.Facts", cover: "wood" },
   ui: pokerUi,
   defaultOptions: { roundsToWin: 2 },
   optionFields: [{ name: "roundsToWin", labelKey: "TAVERN.Poker.Option.RoundsToWin", min: 1, max: 5, step: 1 }],

@@ -45,8 +45,11 @@ export function recapLine(event, gameUi, names) {
   };
 }
 
+/** A small die (journal, kept combinations): pips, tooltip, and the ready-made HTML. */
 export function dieView(face) {
-  return { icon: dieIconHtml(face), tooltip: describeFace(face) };
+  const icon = dieIconHtml(face);
+  const tooltip = describeFace(face);
+  return { icon, tooltip, html: `<span class="td-die td-die--mini" data-tooltip="${esc(tooltip)}">${icon}</span>` };
 }
 
 /** The same lines as HTML, for the chat card (which is not a Handlebars template). */
@@ -56,7 +59,7 @@ export function recapListHtml(lines) {
     <li class="td-recent-line td-recent-line--${esc(line.tone)}">
       <span>${esc(line.text)}</span>
       <span class="td-recent-tail">${
-        line.dice.map(d => `<span class="td-die td-die--mini" data-tooltip="${esc(d.tooltip)}">${d.icon}</span>`).join("")
+        line.dice.map(d => d.html).join("")
       }${line.after ? `<span class="td-recent-after">${esc(line.after)}</span>` : ""}</span>
     </li>`).join("");
   return `<ul class="td-lines">${items}</ul>`;

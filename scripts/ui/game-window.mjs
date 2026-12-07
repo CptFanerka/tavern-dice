@@ -26,10 +26,16 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const openWindows = new Map(); // messageId -> GameWindow
 
+// The board keeps its width; the journal adds a column to the right when it is open.
+const BOARD_WIDTH = 620;
+const JOURNAL_WIDTH = 300;
+const JOURNAL_KEY = `${MODULE_ID}.journalOpen`;
+
 export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["tavern-dice"],
-    position: { width: 720, height: "auto" }, // the game, then the history column
+    // td-skin: Tavern Dice's own look (wood, brass, felt), whatever Foundry theme is installed.
+    classes: ["tavern-dice", "td-skin", "td-app"],
+    position: { width: BOARD_WIDTH, height: "auto" },
     window: { title: "TAVERN.Title", icon: "fas fa-dice", resizable: true },
     actions: {
       toggleDie: GameWindow.#onToggleDie,
@@ -38,6 +44,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       forfeit: GameWindow.#onForfeit,
       rules: GameWindow.#onRules,
       endGame: GameWindow.#onEndGame,
+      toggleJournal: GameWindow.#onToggleJournal,
       skillReroll: GameWindow.#onSkillReroll,
       skillCheat: GameWindow.#onSkillCheat,
       skillAnalyze: GameWindow.#onSkillAnalyze
@@ -49,22 +56,58 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   };
 
   constructor(messageId, options = {}) {
-    super({ id: `tavern-dice-game-${messageId}`, ...options });
+    const journalOpen = readJournalOpen();
+    super({
+      id: `tavern-dice-game-${messageId}`,
+      position: { width: BOARD_WIDTH + (journalOpen ? JOURNAL_WIDTH : 0), height: "auto" },
+      ...options
+    });
     this.messageId = messageId;
+    this.journalOpen = journalOpen;
     this.selection = new Set();
     this.selectionVersion = null; // selection is reset whenever the game moves on
     this.pending = false;         // a request is on its way to the GM: buttons are locked
     this.controls = [];
   }
 
+  /** "Tavern / Zonk" */
   get title() {
     const session = getSession(game.messages.get(this.messageId));
-    if (!session) return game.i18n.localize("TAVERN.Title");
-    try {
-      return game.i18n.localize(getGame(session.gameId).titleKey);
-    } catch {
-      return session.gameId;
+    let name = game.i18n.localize("TAVERN.Title");
+    if (session) {
+      try {
+        name = game.i18n.localize(getGame(session.gameId).titleKey);
+      } catch {
+        name = session.gameId;
+      }
     }
+    return game.i18n.format("TAVERN.Ui.WindowTitle", { game: name });
+  }
+
+  /** The "⋯" menu: end the game (GM), show or hide the journal. */
+  _getHeaderControls() {
+    const controls = super._getHeaderControls();
+    const session = getSession(game.messages.get(this.messageId));
+    if (game.user.isGM && session?.status === "active") {
+      controls.push({ action: "endGame", icon: "fas fa-stop", label: "TAVERN.Ui.EndGame.Button" });
+    }
+    controls.push({ action: "toggleJournal", icon: "fas fa-book-open", label: "TAVERN.Ui.Journal.Toggle" });
+    return controls;
+  }
+
+  /** A visible "Rules" link in the header, next to the menu. */
+  _onFirstRender(context, options) {
+    super._onFirstRender?.(context, options);
+    const header = this.window?.header ?? this.element?.querySelector(".window-header");
+    if (!header || header.querySelector(".td-header-rules")) return;
+    const rules = document.createElement("button");
+    rules.type = "button";
+    rules.className = "header-control td-header-rules";
+    rules.dataset.action = "rules";
+    rules.textContent = game.i18n.localize("TAVERN.Ui.Rules");
+    const before = this.window?.controls ?? header.querySelector('[data-action="toggleControls"]') ?? this.window?.close;
+    if (before?.parentElement === header) header.insertBefore(rules, before);
+    else header.append(rules);
   }
 
   async _prepareContext(options) {
@@ -84,98 +127,151 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const t = message => localizeMessage(message, names);
     const active = session.status === "active";
     const current = state.current;
-    // Dice are about to be thrown (any roll is shown tumbling first), or an NPC with auto-play is thinking.
-    const npcMoving = session.status === "active" ? session.pendingAuto?.seat ?? autoSeatToMove(session) : null;
+    // Dice are about to be thrown (any roll is shown tumbling first).
+    const npcMoving = active ? session.pendingAuto?.seat ?? autoSeatToMove(session) : null;
     const canAct = active && npcMoving === null && canControlSeat(session.seats[current], game.user);
+    const layout = gameUi?.layout === "rows" ? "rows" : "turn";
+    const mark = gameUi?.selectionMark === "reroll" ? "reroll" : "keep";
 
     const selectable = new Set(canAct && gameUi ? gameUi.selectable(state, current) : []);
     for (const slot of this.selection) if (!selectable.has(slot)) this.selection.delete(slot);
     const selection = [...this.selection].sort((a, b) => a - b);
 
-    // Skills of the player whose turn it is (dice set rerolls, cheating, reading the game).
+    // After a successful analysis: the expert's move, marked over the dice (not as a selection).
     const skills = skillsOf(session, current);
-    const diceSkills = canAct && supportsDiceSkills(gameDef);
-    const oneDie = selection.length === 1;
-    // After a successful analysis: the expert's move, highlighted on the dice.
     const hint = canAct && skills.analyzed === true ? gameDef.advise(state, current) : null;
     const hintSlots = new Set(hint?.slots ?? []);
 
-    const seats = session.seats.map((seat, index) => ({
-      name: seat.name,
-      isCurrent: active && index === current,
-      isWinner: session.winners?.includes(index) ?? false,
-      isMine: seat.userId === game.user.id,
-      score: seatScore(gameUi, state, index),
-      seat: index,
-      forfeited: Boolean(seat.forfeited),
-      canForfeit: active && !seat.forfeited && canForfeitSeat(seat, game.user),
-      history: (gameUi?.history ? gameUi.history(state, index) : []).map(group => ({
-        points: group.points,
-        dice: group.faces.map(dieView)
-      })),
-      historyTotal: (gameUi?.history ? gameUi.history(state, index) : []).reduce((sum, group) => sum + group.points, 0),
-      dice: npcMoving === index
-        ? npcDice(session, gameUi, gameDef, index)
-        : (gameUi ? gameUi.seatDice(state, index) : []).filter(die => die.status === "live").map(die => {
-        const clickable = index === current && selectable.has(die.slot) && !this.pending;
-        return {
+    /** The dice of a seat, as buttons (big) — tumbling if it is about to throw. */
+    const diceOf = seat => {
+      if (npcMoving === seat) return npcDice(session, gameUi, gameDef, seat, mark);
+      return (gameUi ? gameUi.seatDice(state, seat) : []).filter(die => die.status === "live").map(die => {
+        const mine = seat === current;
+        const clickable = mine && selectable.has(die.slot) && !this.pending;
+        return dieButtonHtml({
           slot: die.slot,
-          icon: dieIconHtml(die.face),
-          tooltip: die.face === null ? "" : describeFace(die.face),
+          face: die.face,
           clickable,
-          cssClass: [
-            "td-die",
-            `td-die--${die.status}`,
-            clickable ? "td-die--selectable" : "",
-            this.selection.has(die.slot) && index === current ? "td-die--selected" : "",
-            index === current && hintSlots.has(die.slot) ? "td-die--hint" : ""
-          ].filter(Boolean).join(" ")
-        };
-      })
-    }));
+          selected: mine && this.selection.has(die.slot),
+          hinted: mine && hintSlots.has(die.slot),
+          mark
+        });
+      });
+    };
+
+    const seats = session.seats.map((seat, index) => seatView(session, gameUi, index, { active, current, canAct }));
+
+    // Turn layout: scores above the table, the current player's dice on it.
+    let scoreboard = null;
+    let table;
+    const previewCombos = canAct && gameUi?.previewCombos ? gameUi.previewCombos(state, current, selection) : [];
+    const selectionPoints = previewCombos.reduce((sum, combo) => sum + combo.points, 0);
+    if (layout === "turn") {
+      const half = Math.ceil(seats.length / 2);
+      scoreboard = {
+        left: seats.slice(0, half),
+        right: seats.slice(half).map(seat => ({ ...seat, mirrored: true })),
+        center: centerBox(session),
+        crowded: seats.length > 2
+      };
+      const kept = gameUi?.history && active ? gameUi.history(state, current) : [];
+      const keptTotal = kept.reduce((sum, group) => sum + group.points, 0);
+      table = {
+        dice: active ? diceOf(current) : [],
+        kept: kept.map(group => ({ dice: group.faces.map(miniDieHtml).join(""), points: group.points })),
+        keptTotal: kept.length ? `+${formatNumber(keptTotal)}` : "",
+        turnTotal: kept.length || previewCombos.length ? formatNumber(keptTotal + selectionPoints) : null
+      };
+    } else {
+      table = {
+        rows: seats.map((seat, index) => {
+          const panel = gameUi?.seatPanel ? gameUi.seatPanel(state, index) : null;
+          return {
+            ...seat,
+            dice: diceOf(index),
+            tokens: Array.from({ length: seat.scoreOf ?? 0 }, (_, i) => ({ won: i < (seat.scoreValue ?? 0) })),
+            status: panel?.status ? t(panel.status) : "",
+            hand: panel?.hand ? t(panel.hand) : "",
+            handCaption: panel?.hand && panel?.handCaption ? t(panel.handCaption) : ""
+          };
+        })
+      };
+    }
+
+    const info = gameUi?.tableInfo ? gameUi.tableInfo(state) : null;
+    const pot = potView(session.pot);
+    const infoBar = layout === "rows" ? {
+      round: game.i18n.format("TAVERN.Ui.Round", { round: info?.round ?? session.round ?? 1 }),
+      pot: pot ? potText(pot) : "",
+      goal: info?.goal ? t(info.goal) : ""
+    } : null;
+
+    // What the table says: round and whose turn, what to do now, the last thing that happened.
+    const preview = canAct && gameUi?.preview ? gameUi.preview(state, current, selection) : null;
+    const roundLabel = game.i18n.format("TAVERN.Ui.Round", { round: session.round ?? 1 });
+    let label;
+    let instruction = preview ? t(preview) : "";
+    if (session.status === "cancelled") {
+      label = t({ key: "TAVERN.Card.Cancelled" });
+    } else if (!active) {
+      label = t({ key: "TAVERN.Card.Finished" });
+      const winners = session.winners ?? [];
+      instruction = winners.length ? t({ key: "TAVERN.Ui.Winner", data: { player: winners[0] } }) : "";
+    } else if (layout === "rows" && canAct) {
+      // Rows: what is selected is said under the rows; nothing else to say above them.
+      label = `${roundLabel} · ${t({ key: session.seats[current].userId === game.user.id ? "TAVERN.Ui.YourTurn" : "TAVERN.Ui.TurnOf", data: { player: current } })}`;
+      instruction = "";
+    } else if (npcMoving !== null) {
+      label = `${roundLabel} · ${t({ key: "TAVERN.Ui.NpcMoving", data: { player: npcMoving } })}`;
+    } else if (canAct) {
+      label = `${roundLabel} · ${t({ key: session.seats[current].userId === game.user.id ? "TAVERN.Ui.YourTurn" : "TAVERN.Ui.TurnOf", data: { player: current } })}`;
+    } else {
+      label = `${roundLabel} · ${t({ key: "TAVERN.Ui.TurnOf", data: { player: current } })}`;
+      if (!instruction) instruction = t({ key: "TAVERN.Ui.WaitingFor", data: { player: current } });
+    }
 
     this.controls = canAct && gameUi ? gameUi.controls(state, current, selection) : [];
-    const preview = canAct && gameUi?.preview ? gameUi.preview(state, current, selection) : null;
-    const previewCombos = canAct && gameUi?.previewCombos ? gameUi.previewCombos(state, current, selection) : [];
-
-    let status;
-    if (session.status === "cancelled") status = t({ key: "TAVERN.Card.Cancelled" });
-    else if (!active) status = t({ key: "TAVERN.Card.Finished" });
-    else if (npcMoving !== null) status = t({ key: "TAVERN.Ui.NpcMoving", data: { player: npcMoving } });
-    else if (canAct) status = t({ key: "TAVERN.Ui.YourMove", data: { player: current } });
-    else status = t({ key: "TAVERN.Ui.WaitingFor", data: { player: current } });
+    const actions = this.controls.map((control, index) => ({
+      index,
+      label: game.i18n.format(control.labelKey, formatNumbers(control.labelData)),
+      sub: control.subKey ? game.i18n.format(control.subKey, formatNumbers(control.subData)) : "",
+      primary: Boolean(control.primary),
+      disabled: Boolean(control.disabled) || this.pending
+    }));
+    // Main button on the right, as in the mockup: secondary ones first.
+    actions.sort((a, b) => Number(a.primary) - Number(b.primary));
 
     return {
-      status,
-      pot: potView(session.pot),
-      canEndGame: active && game.user.isGM,
-      npcMoving: npcMoving !== null,
-      seats,
-      preview: preview ? t(preview) : null,
-      previewCombos: previewCombos.map(combo => ({ points: combo.points, dice: combo.faces.map(dieView) })),
-      controls: this.controls.map((control, index) => ({
-        index,
-        label: game.i18n.localize(control.labelKey),
-        disabled: Boolean(control.disabled) || this.pending
-      })),
-      showAutoMove: canAct && canUseAutoMove(session),
-      skillBar: canAct ? {
-        reroll: diceSkills && skills.rerolls > 0 ? { count: skills.rerolls, disabled: !oneDie || this.pending } : null,
-        cheat: diceSkills && !skills.cheatUsed ? { disabled: !oneDie || this.pending } : null,
-        analyze: skills.analyzed === null ? { disabled: this.pending } : null
-      } : null,
-      hintText: hint ? hintText(hint) : null,
-      analysisFailed: canAct && skills.analyzed === false,
-      autoMoveDisabled: this.pending,
-      rounds: historyByRound(session, gameUi, names)
+      layout,
+      gameClass: `td-game--${String(session.gameId).replace(/[^a-z0-9-]/giu, "-")}`,
+      journalOpen: this.journalOpen,
+      scoreboard,
+      infoBar,
+      table: {
+        ...table,
+        label,
+        busy: npcMoving !== null,
+        instruction,
+        news: active ? tableNews(session, gameUi, names) : null,
+        combos: previewCombos.map(combo => ({ dice: combo.faces.map(miniDieHtml).join(""), points: combo.points })),
+        combosTotal: previewCombos.length ? game.i18n.format("TAVERN.Ui.Points", { points: formatNumber(selectionPoints) }) : "",
+        selectionNote: layout === "rows" && canAct && preview ? t(preview) : "",
+        hintText: hint ? hintText(hint) : "",
+        analysisFailed: canAct && skills.analyzed === false
+      },
+      actions,
+      showNext: canAct && canUseAutoMove(session),
+      nextDisabled: this.pending,
+      abilities: abilitiesView(session, gameDef, { canAct, current, oneDie: selection.length === 1, pending: this.pending }),
+      journal: this.journalOpen ? historyByRound(session, gameUi, names) : []
     };
   }
 
-  /** Keep the newest history line in view. Tumbling dice are pure CSS (blank faces, no numbers). */
+  /** Keep the newest journal line in view. Tumbling dice are pure CSS (blank faces). */
   _onRender(context, options) {
     super._onRender?.(context, options);
-    const history = this.element?.querySelector(".td-history-scroll");
-    if (history) history.scrollTop = history.scrollHeight;
+    const journal = this.element?.querySelector(".td-journal-scroll");
+    if (journal) journal.scrollTop = journal.scrollHeight;
   }
 
   _onClose(options) {
@@ -210,6 +306,16 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     await autoMove({ messageId: this.messageId });
   }
 
+  /** Show or hide the journal column; the window grows or shrinks by its width. */
+  static #onToggleJournal() {
+    this.journalOpen = !this.journalOpen;
+    try {
+      localStorage.setItem(JOURNAL_KEY, this.journalOpen ? "1" : "0");
+    } catch { /* storage may be unavailable: the choice lasts until the window closes */ }
+    this.setPosition({ width: BOARD_WIDTH + (this.journalOpen ? JOURNAL_WIDTH : 0) });
+    this.render();
+  }
+
   /** Dice set proficiency: reroll the one selected die. */
   static async #onSkillReroll() {
     await this.useSkill({ skill: "reroll", slot: [...this.selection][0] });
@@ -220,6 +326,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const slot = [...this.selection][0];
     const face = await foundry.applications.api.DialogV2.wait({
       window: { title: "TAVERN.Skill.CheatTitle", icon: "fas fa-hand-sparkles" },
+      classes: ["tavern-dice", "td-skin"],
       content: `<p>${escapeHtml(game.i18n.localize("TAVERN.Skill.CheatQuestion"))}</p>`,
       rejectClose: false,
       buttons: [1, 2, 3, 4, 5, 6].map(value => ({ action: String(value), label: String(value) }))
@@ -278,6 +385,148 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
+function readJournalOpen() {
+  try {
+    return localStorage.getItem(JOURNAL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** A player at the table: portrait, name, who they are, score. */
+function seatView(session, gameUi, index, { active, current, canAct }) {
+  const seat = session.seats[index];
+  const state = session.state;
+  const mine = seat.userId === game.user.id;
+  const parts = gameUi?.scoreParts ? gameUi.scoreParts(state, index) : null;
+  const t = key => game.i18n.localize(key);
+  const who = mine ? t("TAVERN.Ui.You") : seat.userId === null ? t("TAVERN.Ui.Npc") : game.users.get(seat.userId)?.name ?? "";
+  const isCurrent = active && index === current;
+  const turn = isCurrent ? t(mine ? "TAVERN.Ui.YourTurnShort" : "TAVERN.Ui.Moving") : "";
+  return {
+    seat: index,
+    name: seat.name,
+    initial: initialOf(seat.name),
+    img: portraitOf(seat.actorId),
+    role: [who, turn].filter(Boolean).join(" · "),
+    scoreValue: parts?.value ?? null,
+    scoreOf: parts?.of ?? null,
+    scoreText: parts ? formatNumber(parts.value) : seatScore(gameUi, state, index),
+    scoreOfText: parts ? game.i18n.format("TAVERN.Ui.OutOf", { of: formatNumber(parts.of) }) : "",
+    isCurrent,
+    isMine: mine,
+    isWinner: session.winners?.includes(index) ?? false,
+    forfeited: Boolean(seat.forfeited),
+    canForfeit: active && !seat.forfeited && canForfeitSeat(seat, game.user)
+  };
+}
+
+/** The middle box of the scoreboard: the pot, or what wins the game when nothing is bet. */
+function centerBox(session) {
+  const pot = potView(session.pot);
+  if (pot) return { label: game.i18n.localize("TAVERN.Bet.Pot"), value: potText(pot), tooltip: pot.items, note: pot.settledLabel };
+  return { label: game.i18n.localize("TAVERN.Ui.RoundShort"), value: String(session.round ?? 1), tooltip: "", note: "" };
+}
+
+function potText(pot) {
+  if (pot.gold) return `${formatNumber(pot.gold)} ${game.i18n.localize("TAVERN.Bet.Gp")}${pot.items ? " +" : ""}`;
+  return pot.items;
+}
+
+/**
+ * Abilities of the player at this screen: they never disappear, they only become unavailable,
+ * so the window doesn't jump. On your turn they are for your seat; otherwise they show your own.
+ */
+function abilitiesView(session, gameDef, { canAct, current, oneDie, pending }) {
+  const seat = canAct ? current : session.seats.findIndex(s => s.userId === game.user.id && !s.forfeited);
+  if (seat < 0 || session.status !== "active") return [];
+  const skills = skillsOf(session, seat);
+  const yourTurn = canAct && seat === current;
+  const t = key => game.i18n.localize(key);
+  const list = [];
+  if (supportsDiceSkills(gameDef)) {
+    list.push({
+      action: "skillReroll", icon: "fa-rotate", label: `${t("TAVERN.Skill.Reroll")} · ${skills.rerolls}`,
+      state: skills.rerolls > 0 ? "ready" : "off",
+      disabled: !yourTurn || !oneDie || skills.rerolls <= 0 || pending,
+      tooltip: `${t("TAVERN.Skill.RerollHint")} ${skills.rerolls > 0 ? t("TAVERN.Skill.PickOneDie") : ""}`.trim()
+    });
+    list.push({
+      action: "skillCheat", icon: "fa-hand-sparkles", label: t("TAVERN.Skill.Cheat"),
+      state: skills.cheatUsed ? "used" : "ready",
+      disabled: !yourTurn || !oneDie || skills.cheatUsed || pending,
+      tooltip: `${t("TAVERN.Skill.CheatHint")} ${skills.cheatUsed ? t("TAVERN.Skill.Used") : t("TAVERN.Skill.PickOneDie")}`
+    });
+  }
+  const analysis = { true: "active", false: "failed", null: "ready" }[String(skills.analyzed)] ?? "ready";
+  list.push({
+    action: "skillAnalyze", icon: analysis === "active" ? "fa-brain" : "fa-magnifying-glass",
+    label: t("TAVERN.Skill.Analyze"),
+    badge: analysis === "active" ? "fa-check" : analysis === "failed" ? "fa-xmark" : "",
+    state: analysis,
+    disabled: !yourTurn || skills.analyzed !== null || pending,
+    tooltip: analysis === "active" ? t("TAVERN.Skill.AnalyzeActive")
+      : analysis === "failed" ? t("TAVERN.Skill.AnalyzeFailed") : t("TAVERN.Skill.AnalyzeHint")
+  });
+  return list;
+}
+
+/** The latest notable event (a zonk, a round won…), shown on the table itself. */
+function tableNews(session, gameUi, names) {
+  const events = (session.lastEvents ?? []).filter(event => !event.gmOnly);
+  for (let i = events.length - 1; i >= 0; i--) {
+    const line = recapLine(events[i], gameUi, names);
+    if (line.tone === "good" || line.tone === "bad") {
+      return { ...line, dice: line.dice.map(d => d.html).join(""), icon: iconOf(events[i], gameUi, line.tone) };
+    }
+  }
+  return null;
+}
+
+/** One die as a button: pips, selection frame with its mark (keep ✓ / reroll ↻), advice marker. */
+function dieButtonHtml({ slot, face, clickable = false, selected = false, hinted = false, rolling = false, mark = "keep" }) {
+  const classes = ["td-die", "td-die--big",
+    clickable ? "td-die--selectable" : "",
+    selected ? `td-die--selected td-die--mark-${mark}` : "",
+    hinted ? "td-die--hint" : "",
+    rolling ? "td-die--rolling" : ""].filter(Boolean).join(" ");
+  const tooltip = rolling || face === null ? "" : describeFace(face);
+  const markIcon = mark === "reroll" ? "fa-rotate" : "fa-check";
+  return `<button type="button" class="${classes}" data-action="toggleDie" data-slot="${Number(slot)}"
+    data-tooltip="${escapeHtml(tooltip)}" ${clickable ? "" : "disabled"}>${rolling ? "" : dieIconHtml(face)}${
+    selected ? `<span class="td-die-mark"><i class="fas ${markIcon}"></i></span>` : ""}${
+    hinted ? `<span class="td-die-advice" data-tooltip="${escapeHtml(game.i18n.localize("TAVERN.Skill.HintMark"))}"><i class="fas fa-lightbulb"></i></span>` : ""}</button>`;
+}
+
+function miniDieHtml(face) {
+  return dieView(face).html;
+}
+
+function initialOf(name) {
+  return (String(name ?? "").trim()[0] ?? "?").toUpperCase();
+}
+
+/** The character's portrait, unless it is Foundry's placeholder (then the initial is shown). */
+function portraitOf(ref) {
+  const img = resolveActor(ref)?.img;
+  return img && !/mystery-man/u.test(img) ? img : null;
+}
+
+/** Numbers in a label's data, written the local way (1 250). */
+function formatNumbers(data = {}) {
+  return Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) =>
+    [key, typeof value === "number" ? formatNumber(value) : value]));
+}
+
+function formatNumber(value) {
+  if (!Number.isFinite(Number(value))) return String(value ?? "");
+  try {
+    return new Intl.NumberFormat(game.i18n.lang).format(Number(value));
+  } catch {
+    return String(value);
+  }
+}
+
 /** What the analysis advises, in words (the dice are highlighted too). */
 function hintText(action) {
   const t = key => game.i18n.localize(key);
@@ -297,11 +546,11 @@ export function potView(pot) {
 }
 
 /**
- * Dice of an NPC that is about to move. The GM announces the move first (session.pendingAuto),
+ * Dice of a seat that is about to throw. The GM announces the move first (session.pendingAuto),
  * so only the dice that are really thrown tumble; kept dice stay still and are highlighted.
  * Before the announcement arrives nothing tumbles; for addons without `ui.autoPreview` the whole set does.
  */
-function npcDice(session, gameUi, gameDef, seat) {
+function npcDice(session, gameUi, gameDef, seat, mark) {
   const state = session.state;
   const live = (gameUi ? gameUi.seatDice(state, seat) : []).filter(die => die.status === "live");
   const action = session.pendingAuto?.seat === seat ? session.pendingAuto.action : null;
@@ -318,20 +567,33 @@ function npcDice(session, gameUi, gameDef, seat) {
   const rolling = new Set(preview.rollingSlots);
   const chosen = new Set(preview.chosen);
   const shown = preview.freshDice > 0 ? live.filter(die => chosen.has(die.slot)) : live;
-  const dice = shown.map(die => (rolling.has(die.slot) ? tumblingDie(die.slot) : {
-    slot: die.slot,
-    icon: dieIconHtml(die.face),
-    tooltip: describeFace(die.face),
-    clickable: false,
-    cssClass: ["td-die", "td-die--live", chosen.has(die.slot) ? "td-die--selected" : ""].filter(Boolean).join(" ")
+  const dice = shown.map(die => dieButtonHtml({
+    slot: die.slot, face: die.face, rolling: rolling.has(die.slot), selected: chosen.has(die.slot), mark
   }));
-  for (let i = 0; i < preview.freshDice; i++) dice.push(tumblingDie(100 + i));
+  for (let i = 0; i < preview.freshDice; i++) dice.push(dieButtonHtml({ slot: 100 + i, face: null, rolling: true }));
   return dice;
 }
 
+/** Journal icons for core events; games add theirs with `ui.eventIcon(event)`. */
+const CORE_ICONS = {
+  "TAVERN.Event.Win": "fa-crown",
+  "TAVERN.Event.Forfeit": "fa-flag",
+  "TAVERN.Event.Cancelled": "fa-stop",
+  "TAVERN.Skill.Event.Reroll": "fa-rotate",
+  "TAVERN.Skill.Event.Caught": "fa-hand",
+  "TAVERN.Skill.Event.Analyze": "fa-magnifying-glass"
+};
+
+function iconOf(event, gameUi, tone) {
+  if (event.gmOnly) return "fa-eye-slash";
+  if (/^TAVERN\.Bet\.Event\./u.test(event.key)) return "fa-coins";
+  return CORE_ICONS[event.key] ?? gameUi?.eventIcon?.(event)
+    ?? (tone === "good" ? "fa-circle-check" : tone === "bad" ? "fa-circle-xmark" : "fa-circle-dot");
+}
+
 /**
- * The game's history for the side column: events grouped by round, oldest first.
- * The events of the latest request are marked, so the last move stands out.
+ * The game's journal: events grouped by round, oldest first, each with an icon, the players'
+ * names in bold, the dice and points under it. The events of the latest request are marked.
  */
 function historyByRound(session, gameUi, names) {
   const log = session.log ?? [];
@@ -345,19 +607,28 @@ function historyByRound(session, gameUi, names) {
       round = { number, label: game.i18n.format("TAVERN.Ui.Round", { round: number }), lines: [] };
       rounds.push(round);
     }
-    round.lines.push({ ...recapLine(event, gameUi, names), isNew: index >= firstNew, secret: Boolean(event.gmOnly) });
+    const line = recapLine(event, gameUi, names);
+    round.lines.push({
+      html: boldNames(line.text, names),
+      tone: event.gmOnly ? "secret" : line.tone,
+      icon: iconOf(event, gameUi, line.tone),
+      dice: line.dice.map(d => d.html).join(""),
+      after: line.after,
+      isNew: index >= firstNew,
+      secret: Boolean(event.gmOnly)
+    });
   });
   return rounds;
 }
 
-function tumblingDie(slot) {
-  return {
-    slot,
-    icon: "",
-    tooltip: "",
-    clickable: false,
-    cssClass: "td-die td-die--live td-die--rolling"
-  };
+/** Escape a journal line and put the players' names in bold. */
+function boldNames(text, names) {
+  const html = escapeHtml(text);
+  const wanted = [...new Set(names)].filter(Boolean).map(escapeHtml).sort((a, b) => b.length - a.length);
+  if (wanted.length === 0) return html;
+  // One pass with the longest names first, so "Al" never lands inside an already bold "Alice".
+  const pattern = new RegExp(wanted.map(name => name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|"), "gu");
+  return html.replace(pattern, match => `<b>${match}</b>`);
 }
 
 /** Open (or bring to front) the window of a game. */
@@ -371,7 +642,25 @@ export function openGameWindow(messageId) {
   return app;
 }
 
+/** Small pieces of the window template, used for both layouts. */
+const PARTIALS = {
+  tdAvatar: `<span class="td-avatar">{{#if img}}<img src="{{img}}" alt="">{{else}}{{initial}}{{/if}}</span>`,
+  tdForfeit: `{{#if canForfeit}}<button type="button" class="td-icon-btn" data-action="forfeit" data-seat="{{seat}}"
+    data-tooltip="{{localize "TAVERN.Ui.Forfeit.Button"}}"><i class="fas fa-flag"></i></button>{{/if}}`,
+  tdSeatChip: `<div class="td-seat-chip {{#if mirrored}}td-seat-chip--mirrored{{/if}} {{#if isCurrent}}td-seat-chip--current{{/if}}
+      {{#if isWinner}}td-seat-chip--winner{{/if}} {{#if forfeited}}td-seat-chip--out{{/if}}">
+    {{> tdAvatar}}
+    <div class="td-seat-chip-text">
+      <span class="td-name">{{#if isWinner}}<i class="fas fa-crown"></i> {{/if}}{{name}} {{> tdForfeit}}</span>
+      <span class="td-muted">{{#if forfeited}}{{localize "TAVERN.Ui.Forfeited"}}{{else}}{{role}}{{/if}}</span>
+    </div>
+    <div class="td-seat-chip-score"><span class="td-score">{{scoreText}}</span><span class="td-muted">{{scoreOfText}}</span></div>
+  </div>`
+};
+
 export function registerGameWindowHooks() {
+  for (const [name, source] of Object.entries(PARTIALS)) Handlebars.registerPartial(name, source);
+
   // "Open" button on the chat card (the card itself is drawn in core/chat.mjs).
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const button = html.querySelector("[data-tavern-open]");

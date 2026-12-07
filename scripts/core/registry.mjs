@@ -9,6 +9,7 @@
  *   diceCount        dice per player (size of each player's dice set)
  *   defaultOptions   plain object, e.g. { targetScore: 2000 }
  *   optionFields     (optional) numbers chosen when a game starts, see core/options.mjs
+ *   card             (optional) { taglineKey, factsKey, cover: "felt" | "wood" } for the "New game" menu
  *   createState({ playerCount, options })            -> state (JSON-serializable)
  *   getAllowedActions(state, player)                 -> string[] of action types
  *   applyAction(state, player, action, roll)         -> { state, events }

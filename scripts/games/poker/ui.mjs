@@ -1,12 +1,63 @@
 /**
  * What the game window shows for dice poker. Pure functions: the window asks, the game answers.
  */
+import { evaluateHand, handMessage } from "./hands.mjs";
+
+const ICONS = {
+  "TAVERN.Poker.Event.Roll": "fa-dice",
+  "TAVERN.Poker.Event.Reroll": "fa-rotate",
+  "TAVERN.Poker.Event.Stand": "fa-hand",
+  "TAVERN.Poker.Event.RoundWin": "fa-trophy",
+  "TAVERN.Poker.Event.RoundTie": "fa-scale-balanced"
+};
 const TONES = {
   "TAVERN.Poker.Event.RoundWin": "good",
   "TAVERN.Poker.Event.RoundTie": "neutral"
 };
 
 export const pokerUi = {
+  /** "rows": every player has a row on the table with their dice and their hand, to compare. */
+  layout: "rows",
+  /** Selected dice are the ones you throw again: a frame with a reroll mark. */
+  selectionMark: "reroll",
+
+  eventIcon(event) {
+    return ICONS[event.key];
+  },
+
+  /** Rounds won, as tokens: { value, of }. */
+  scoreParts(state, seat) {
+    return { value: state.players[seat].roundsWon, of: state.options.roundsToWin };
+  },
+
+  /** Round number and what wins the game, for the bar above the table. */
+  tableInfo(state) {
+    return {
+      round: state.round,
+      goal: { key: "TAVERN.Poker.Ui.Goal", data: { rounds: state.options.roundsToWin } }
+    };
+  },
+
+  /**
+   * A player's row: their hand (named next to the dice) and where they are in the round.
+   * `status`: whose turn, done, waiting — `handCaption`: final once they have moved.
+   */
+  seatPanel(state, seat) {
+    const player = state.players[seat];
+    const rolled = player.dice.every(face => face !== null);
+    const turn = state.phase !== "over" && state.current === seat;
+    let status = "TAVERN.Poker.Ui.Status.Waiting";
+    if (player.out) status = "TAVERN.Poker.Ui.Status.Out";
+    else if (turn) status = state.phase === "reroll" ? "TAVERN.Poker.Ui.Status.Reroll" : "TAVERN.Poker.Ui.Status.Roll";
+    else if (player.acted && state.phase === "reroll") status = "TAVERN.Poker.Ui.Status.Done";
+    else if (rolled && state.phase === "roll") status = "TAVERN.Poker.Ui.Status.Rolled";
+    return {
+      status: { key: status },
+      hand: rolled ? handMessage(evaluateHand(player.dice)) : null,
+      handCaption: { key: player.acted && state.phase === "reroll" ? "TAVERN.Poker.Ui.HandFinal" : "TAVERN.Poker.Ui.HandNow" }
+    };
+  },
+
   /** How to color an event in the "Last move" panel: "good" | "bad" | "neutral" | undefined. */
   eventTone(event) {
     return TONES[event.key];
@@ -61,11 +112,14 @@ export const pokerUi = {
 
   controls(state, seat, slots) {
     if (seat !== state.current) return [];
-    if (state.phase === "roll") return [{ labelKey: "TAVERN.Poker.Ui.Roll", action: { type: "roll" } }];
+    if (state.phase === "roll") return [{ labelKey: "TAVERN.Poker.Ui.Roll", action: { type: "roll" }, primary: true }];
     if (state.phase !== "reroll") return [];
     return [
-      { labelKey: "TAVERN.Poker.Ui.Reroll", action: { type: "reroll", slots }, disabled: slots.length === 0 },
-      { labelKey: "TAVERN.Poker.Ui.Stand", action: { type: "reroll", slots: [] } }
+      { labelKey: "TAVERN.Poker.Ui.Stand", action: { type: "reroll", slots: [] } },
+      {
+        labelKey: "TAVERN.Poker.Ui.Reroll", labelData: { count: slots.length },
+        action: { type: "reroll", slots }, disabled: slots.length === 0, primary: true
+      }
     ];
   }
 };

@@ -23,11 +23,12 @@ function options(choices, selected) {
 }
 
 /** Two selects: `${prefix}Level`, `${prefix}Cheat`. Tooltips say what they are, the options stay short. */
-export function npcStyleSelects(prefix, { aiLevel = "proficiency", cheat = "never" } = {}) {
+export function npcStyleSelects(prefix, style = null) {
+  const { aiLevel = "proficiency", cheat = "never" } = style ?? {}; // an empty seat has no style yet (null)
   const t = key => esc(game.i18n.localize(key));
   return `
     <span class="td-npc-style">
-      <select name="${prefix}Level" data-tooltip="${t("TAVERN.Ai.Level")}">${options(LEVEL_CHOICES, aiLevel)}</select>
+      <select name="${prefix}Level" data-tooltip="${t("TAVERN.Ai.Level")}. ${t("TAVERN.Ui.NewGame.PlayHint")}">${options(LEVEL_CHOICES, aiLevel)}</select>
       <select name="${prefix}Cheat" data-tooltip="${t("TAVERN.Ai.Cheat.Label")}">${options(CHEAT_CHOICES, cheat)}</select>
     </span>`;
 }

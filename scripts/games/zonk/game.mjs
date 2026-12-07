@@ -28,6 +28,8 @@ export const zonkGame = {
   players: { min: 2, max: 4 },
   diceCount: DICE,
   rulesKey: "TAVERN.Zonk.Rules",
+  // How the game looks in the "New game" menu: a short line, facts, and a cover drawn by CSS.
+  card: { taglineKey: "TAVERN.Zonk.Card.Tagline", factsKey: "TAVERN.Zonk.Card.Facts", cover: "felt" },
   ui: zonkUi,
   defaultOptions: { targetScore: DEFAULT_TARGET_SCORE, rules: DEFAULT_RULES },
   optionFields: [{ name: "targetScore", labelKey: "TAVERN.Zonk.Option.TargetScore", min: 500, max: 10000, step: 250 }],

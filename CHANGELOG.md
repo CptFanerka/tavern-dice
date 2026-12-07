@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.15.0
+
+- **New look** for the game window and the "New game" dialog — dark wood, aged brass, ivory dice, green felt —
+  drawn with CSS and independent of the Foundry theme.
+  - Zonk: players and the pot above the table; the dice on the felt; the selection's combinations and
+    the turn total on the table; big buttons ("Keep and roll · dice left", "Bank 1 250 points · end your turn").
+  - Dice poker: a row per player with their dice, round tokens and their hand named next to the dice.
+  - Kept dice get a gold frame with ✓ (Zonk), dice to reroll a frame with ↻ (poker); advice from reading
+    the game is a separate green mark.
+  - Abilities stay in place and only turn unavailable; a successful analysis stays lit.
+  - Game journal: a timeline by rounds with icons, folds away (remembered per browser); the latest notable
+    event is also shown on the table. GM-only entries keep their eye mark.
+  - "New game": a menu of game cards, win conditions, player cards with portraits, NPC behaviour folded away.
+  - Up to four players fit: the scoreboard stacks its chips.
+- Dice are drawn with pips.
+- Fixed: the GM's "New game" dialog failed to open in 0.14.0 (an empty seat had no NPC style).
+
 ## 0.14.0
 
 - **History by rounds** in a column of the game window (the window is wider; the column is split off by a line).

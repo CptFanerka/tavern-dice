@@ -79,13 +79,16 @@
         "Turn": "{player} — this turn: {points}, on the table: {faces}"
       },
       "Ui": {
-        "Roll": "Roll",
-        "KeepRoll": "Set aside & roll",
-        "KeepBank": "Set aside & bank",
-        "Selection": "This turn would be {total}.",
-        "SelectHint": "Click the dice you want to set aside.",
-        "AcceptZonk": "Zonk — pass the turn",
-        "ZonkPreview": "Zonk! Nothing scores. Accept it (the turn's {lost} points are lost) or use a skill."
+        "Roll": "Roll the dice",
+        "KeepRoll": "Keep and roll",
+        "KeepBank": "Bank {total} points",
+        "SelectHint": "Select the scoring dice",
+        "AcceptZonk": "Accept the zonk",
+        "ZonkPreview": "Zonk! Nothing scores. Accept it (the turn's {lost} points are lost) or use a skill.",
+        "KeepRollSub": "Dice left: {left}",
+        "KeepRollHot": "Hot dice: all six again",
+        "KeepBankSub": "End your turn",
+        "AcceptZonkSub": "Points lost this turn: {lost}"
       },
       "Option": {
         "TargetScore": "Points to win"
@@ -96,7 +99,11 @@
         "Bank": "{player} banks",
         "Zonk": "Zonk! {player}"
       },
-      "Rules": "<h3>Goal</h3><p>Be the first to reach the target score (chosen when the game starts).</p>\n<h3>A turn</h3><ol>\n<li>Roll six dice.</li>\n<li>Set aside at least one scoring combination from this roll. Every die you set aside must score.</li>\n<li>Then choose: <b>roll</b> the remaining dice and risk it for more, or <b>bank</b> this turn's points and pass the turn.</li>\n</ol>\n<p><b>Zonk:</b> if a roll has no scoring combination, all points of this turn are lost and the turn passes.</p>\n<p><b>Hot dice:</b> if all six dice are set aside, roll all six again — the turn's points are kept.</p>\n<p>If a roll has nothing scoring, the dice stay on the table: you may use a skill, or press \"Zonk — pass the turn\".</p>\n<h3>Combinations</h3>\n<table>\n<tr><td>Single 1</td><td>100</td></tr>\n<tr><td>Single 5</td><td>50</td></tr>\n<tr><td>Three 1s</td><td>1000</td></tr>\n<tr><td>Three of a kind (2–6)</td><td>face × 100</td></tr>\n<tr><td>Four, five, six of a kind</td><td>each extra die doubles the three of a kind</td></tr>\n<tr><td>1-2-3-4-5</td><td>500</td></tr>\n<tr><td>2-3-4-5-6</td><td>750</td></tr>\n<tr><td>1-2-3-4-5-6</td><td>1500</td></tr>\n</table>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — needs dice set proficiency: reroll one selected die of your roll. How many times per game depends on the dice set check modifier (the ability on the character sheet + proficiency): +3 — once, +6 — twice.</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n<li><b>NPCs</b> are played by the GM — by hand or with \"Next\"; then an NPC may cheat, if chosen when the game started.</li><li>Checks use the D&D 5e roll dialog: advantage, disadvantage and a situational bonus (a Bardic Inspiration die, Guidance). Effects on the character sheet count by themselves.</li></ul>"
+      "Rules": "<h3>Goal</h3><p>Be the first to reach the target score (chosen when the game starts).</p>\n<h3>A turn</h3><ol>\n<li>Roll six dice.</li>\n<li>Set aside at least one scoring combination from this roll. Every die you set aside must score.</li>\n<li>Then choose: <b>roll</b> the remaining dice and risk it for more, or <b>bank</b> this turn's points and pass the turn.</li>\n</ol>\n<p><b>Zonk:</b> if a roll has no scoring combination, all points of this turn are lost and the turn passes.</p>\n<p><b>Hot dice:</b> if all six dice are set aside, roll all six again — the turn's points are kept.</p>\n<p>If a roll has nothing scoring, the dice stay on the table: you may use a skill, or press \"Zonk — pass the turn\".</p>\n<h3>Combinations</h3>\n<table>\n<tr><td>Single 1</td><td>100</td></tr>\n<tr><td>Single 5</td><td>50</td></tr>\n<tr><td>Three 1s</td><td>1000</td></tr>\n<tr><td>Three of a kind (2–6)</td><td>face × 100</td></tr>\n<tr><td>Four, five, six of a kind</td><td>each extra die doubles the three of a kind</td></tr>\n<tr><td>1-2-3-4-5</td><td>500</td></tr>\n<tr><td>2-3-4-5-6</td><td>750</td></tr>\n<tr><td>1-2-3-4-5-6</td><td>1500</td></tr>\n</table>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — needs dice set proficiency: reroll one selected die of your roll. How many times per game depends on the dice set check modifier (the ability on the character sheet + proficiency): +3 — once, +6 — twice.</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n<li><b>NPCs</b> are played by the GM — by hand or with \"Next\"; then an NPC may cheat, if chosen when the game started.</li><li>Checks use the D&D 5e roll dialog: advantage, disadvantage and a situational bonus (a Bardic Inspiration die, Guidance). Effects on the character sheet count by themselves.</li></ul>",
+      "Card": {
+        "Tagline": "Try your luck",
+        "Facts": "6 dice · Played for points"
+      }
     },
     "Poker": {
       "Title": "Dice Poker",
@@ -128,11 +135,22 @@
         "SeatNoDice": "{player} — rounds won: {won}"
       },
       "Ui": {
-        "Roll": "Roll",
-        "Reroll": "Reroll selected",
-        "Stand": "Stand",
-        "Selection": "Dice to reroll: {count}",
-        "SelectHint": "Click the dice you want to reroll, or stand."
+        "Roll": "Roll the dice",
+        "Reroll": "Reroll dice ({count})",
+        "Stand": "Keep this hand",
+        "Selection": "Selected to reroll: {count}",
+        "SelectHint": "Click the dice you want to reroll, or stand.",
+        "Goal": "Wins needed: {rounds}",
+        "Status": {
+          "Waiting": "Waiting for their turn",
+          "Roll": "Rolling",
+          "Reroll": "Rerolling",
+          "Done": "Turn done",
+          "Rolled": "Has rolled",
+          "Out": "Out of the game"
+        },
+        "HandFinal": "Final hand",
+        "HandNow": "Current hand"
       },
       "Option": {
         "RoundsToWin": "Rounds to win"
@@ -143,7 +161,11 @@
         "Stand": "{player} stands",
         "RoundWin": "Round {round} goes to {player}"
       },
-      "Rules": "<h3>Goal</h3><p>Be the first to win the chosen number of rounds.</p>\n<h3>A round</h3><ol>\n<li>Everyone in turn rolls five dice.</li>\n<li>Then everyone may reroll any of their dice once — or stand.</li>\n<li>The strongest hand wins the round. A tie gives nobody a point.</li>\n</ol>\n<p>Who starts the round goes around the table.</p>\n<h3>Hands (weakest to strongest)</h3>\n<table>\n<tr><td>Nothing</td><td>no pair, no straight</td></tr>\n<tr><td>Pair</td><td>two of a kind</td></tr>\n<tr><td>Two pairs</td><td>two different pairs</td></tr>\n<tr><td>Three of a kind</td><td>three of a kind</td></tr>\n<tr><td>Small straight</td><td>1-2-3-4-5</td></tr>\n<tr><td>Big straight</td><td>2-3-4-5-6</td></tr>\n<tr><td>Full house</td><td>three of a kind and a pair</td></tr>\n<tr><td>Four of a kind</td><td>four of a kind</td></tr>\n<tr><td>Five of a kind</td><td>five of a kind</td></tr>\n</table>\n<p>Equal hands are compared by the dice of the hand (higher wins), then by the other dice from high to low.</p>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — needs dice set proficiency: reroll one selected die of your roll. How many times per game depends on the dice set check modifier (the ability on the character sheet + proficiency): +3 — once, +6 — twice.</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n<li><b>NPCs</b> are played by the GM — by hand or with \"Next\"; then an NPC may cheat, if chosen when the game started.</li><li>Checks use the D&D 5e roll dialog: advantage, disadvantage and a situational bonus (a Bardic Inspiration die, Guidance). Effects on the character sheet count by themselves.</li></ul>"
+      "Rules": "<h3>Goal</h3><p>Be the first to win the chosen number of rounds.</p>\n<h3>A round</h3><ol>\n<li>Everyone in turn rolls five dice.</li>\n<li>Then everyone may reroll any of their dice once — or stand.</li>\n<li>The strongest hand wins the round. A tie gives nobody a point.</li>\n</ol>\n<p>Who starts the round goes around the table.</p>\n<h3>Hands (weakest to strongest)</h3>\n<table>\n<tr><td>Nothing</td><td>no pair, no straight</td></tr>\n<tr><td>Pair</td><td>two of a kind</td></tr>\n<tr><td>Two pairs</td><td>two different pairs</td></tr>\n<tr><td>Three of a kind</td><td>three of a kind</td></tr>\n<tr><td>Small straight</td><td>1-2-3-4-5</td></tr>\n<tr><td>Big straight</td><td>2-3-4-5-6</td></tr>\n<tr><td>Full house</td><td>three of a kind and a pair</td></tr>\n<tr><td>Four of a kind</td><td>four of a kind</td></tr>\n<tr><td>Five of a kind</td><td>five of a kind</td></tr>\n</table>\n<p>Equal hands are compared by the dice of the hand (higher wins), then by the other dice from high to low.</p>\n<h3>Character skills</h3>\n<ul>\n<li><b>Reroll</b> — needs dice set proficiency: reroll one selected die of your roll. How many times per game depends on the dice set check modifier (the ability on the character sheet + proficiency): +3 — once, +6 — twice.</li>\n<li><b>Cheat</b> — Sleight of Hand against the opponents' best passive Perception: turn the selected die to any face. Once per game. If caught, everyone knows, and the world setting decides the rest.</li>\n<li><b>Read the game</b> — Intelligence + dice set proficiency against a DC: on success the best move is highlighted for the rest of the game. Once per game.</li>\n<li><b>NPCs</b> are played by the GM — by hand or with \"Next\"; then an NPC may cheat, if chosen when the game started.</li><li>Checks use the D&D 5e roll dialog: advantage, disadvantage and a situational bonus (a Bardic Inspiration die, Guidance). Effects on the character sheet count by themselves.</li></ul>",
+      "Card": {
+        "Tagline": "Make the best hand",
+        "Facts": "5 dice · Played in rounds"
+      }
     },
     "Card": {
       "Finished": "The game is over.",
@@ -152,14 +174,12 @@
     },
     "Ui": {
       "Open": "Open game",
-      "YourMove": "Your move: {player}",
       "WaitingFor": "Waiting for {player}…",
-      "You": "you",
+      "You": "You",
       "NewGame": {
         "Title": "New dice game",
-        "Game": "Game",
         "Seat": "Player {number}",
-        "Hint": "A player character is played by its player. You play NPCs — by hand or with the \"Next\" button in the game window. Next to an NPC: its level and cheating for \"Next\".",
+        "Hint": "A player character is played by its player. You play NPCs — by hand or with the \"Next\" button in the game window; how an NPC moves on \"Next\" is set under \"NPC behaviour\" on its card.",
         "Start": "Start",
         "NeedTwo": "Choose at least two players.",
         "Search": "Start typing a name…",
@@ -169,9 +189,16 @@
         "TokensHint": "Tip: select tokens on the scene before opening this dialog — they fill the seats.",
         "NothingFound": "Nothing found",
         "Twice": "{name} is already at the table. A character can take only one seat.",
-        "PlayHint": "\"By skill\": from the dice set check modifier — up to +2 novice, +3…+5 amateur, +6 and up master."
+        "PlayHint": "\"By skill\": from the dice set check modifier — up to +2 novice, +3…+5 amateur, +6 and up master.",
+        "Menu": "Tavern games",
+        "MenuHint": "Pick a game for your table",
+        "WinConditions": "How to win",
+        "Players": "Players",
+        "Stakes": "Stakes",
+        "NpcBehaviour": "NPC behaviour",
+        "Dice": "Dice: {count}"
       },
-      "Kept": "Set aside",
+      "Kept": "Dice kept",
       "Forfeit": {
         "Title": "Give up?",
         "Question": "{player} gives up and leaves the game. Their stake stays in the pot for the winner. This can't be undone.",
@@ -202,7 +229,24 @@
       "HistoryEmpty": "No moves yet.",
       "Next": "Next",
       "NextHint": "The NPC makes its own move: at its level, with skills and cheating as chosen when the game started.",
-      "GmOnly": "Only the GM sees this"
+      "GmOnly": "Only the GM sees this",
+      "WindowTitle": "Tavern / {game}",
+      "Journal": {
+        "Title": "Game journal",
+        "Toggle": "Show or hide the journal",
+        "Hide": "Hide the journal"
+      },
+      "Npc": "NPC",
+      "YourTurnShort": "Your turn",
+      "Moving": "Moving",
+      "OutOf": "of {of}",
+      "RoundShort": "Round",
+      "Points": "+{points} points",
+      "Winner": "{player} wins",
+      "YourTurn": "Your turn",
+      "TurnOf": "{player}'s turn",
+      "TurnTotal": "Turn total",
+      "NextSub": "The NPC moves itself"
     },
     "Invite": {
       "Title": "Challenge: {game}",
@@ -319,7 +363,11 @@
         "NoRerolls": "No rerolls left."
       },
       "Success": "success",
-      "Failure": "failure"
+      "Failure": "failure",
+      "PickOneDie": "Select one die.",
+      "Used": "Already used this game.",
+      "AnalyzeActive": "Reading the game worked: a green mark over a die is advice. Lasts until the game ends.",
+      "HintMark": "Advice from reading the game"
     }
   }
 }

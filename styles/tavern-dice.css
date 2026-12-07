@@ -1,4 +1,13 @@
-/* Tavern Dice — shared values first, then components. All rules are scoped to .tavern-dice. */
+/* Tavern Dice
+ *
+ * Two layers:
+ *   .tavern-dice   — shared basics (dice pips, chat card, stake dialog, rules page, character search);
+ *                    these follow the Foundry theme.
+ *   .td-skin       — Tavern Dice's own look for the game window and the "New game" dialog:
+ *                    dark wood, aged brass, ivory dice, muted green felt. It sets every color itself,
+ *                    so it looks the same whatever Foundry theme is installed. Textures are CSS only
+ *                    and barely visible.
+ */
 
 .tavern-dice {
   --td-gap: 0.5rem;
@@ -12,35 +21,1149 @@
   --td-die-color: #1f1b16;
 }
 
-/* Layout */
+.tavern-dice .td-hint {
+  margin: 0;
+  font-style: italic;
+  opacity: 0.8;
+}
 
-.tavern-dice .td-window,
-.tavern-dice .td-seats {
+/* Text only for screen readers (the number on a die drawn with pips) */
+.tavern-dice .td-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ===== Dice: ivory with pips ================================================================= */
+
+.tavern-dice .td-die {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--td-die-size);
+  height: var(--td-die-size);
+  margin: 0;
+  padding: 0;
+  border: 1px solid #b9a27a;
+  border-radius: calc(var(--td-die-size) * 0.2);
+  background: linear-gradient(145deg, #f5ecd6, #dccaa3);
+  color: #3a2b20;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  line-height: 1;
+}
+
+.tavern-dice .td-die--mini {
+  --td-die-size: 1.1rem;
+  vertical-align: middle;
+}
+
+/* Pips on a 3×3 grid: row / column of each pip, per face */
+.tavern-dice .td-pips {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: 72%;
+  height: 72%;
+}
+
+.tavern-dice .td-pip {
+  place-self: center;
+  width: 64%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
+.tavern-dice .td-pips--1 .td-pip:nth-child(1) { grid-area: 2 / 2; }
+.tavern-dice .td-pips--2 .td-pip:nth-child(1),
+.tavern-dice .td-pips--3 .td-pip:nth-child(1),
+.tavern-dice .td-pips--4 .td-pip:nth-child(1),
+.tavern-dice .td-pips--5 .td-pip:nth-child(1),
+.tavern-dice .td-pips--6 .td-pip:nth-child(1) { grid-area: 1 / 1; }
+.tavern-dice .td-pips--2 .td-pip:nth-child(2),
+.tavern-dice .td-pips--3 .td-pip:nth-child(3),
+.tavern-dice .td-pips--4 .td-pip:nth-child(4),
+.tavern-dice .td-pips--5 .td-pip:nth-child(5),
+.tavern-dice .td-pips--6 .td-pip:nth-child(6) { grid-area: 3 / 3; }
+.tavern-dice .td-pips--3 .td-pip:nth-child(2),
+.tavern-dice .td-pips--5 .td-pip:nth-child(3) { grid-area: 2 / 2; }
+.tavern-dice .td-pips--4 .td-pip:nth-child(2),
+.tavern-dice .td-pips--5 .td-pip:nth-child(2),
+.tavern-dice .td-pips--6 .td-pip:nth-child(4) { grid-area: 1 / 3; }
+.tavern-dice .td-pips--4 .td-pip:nth-child(3),
+.tavern-dice .td-pips--5 .td-pip:nth-child(4),
+.tavern-dice .td-pips--6 .td-pip:nth-child(3) { grid-area: 3 / 1; }
+.tavern-dice .td-pips--6 .td-pip:nth-child(2) { grid-area: 2 / 1; }
+.tavern-dice .td-pips--6 .td-pip:nth-child(5) { grid-area: 2 / 3; }
+
+/* Tumbling dice: blank faces that rock and shimmer until the result arrives */
+
+@keyframes td-tumble {
+  0% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-7deg) translateY(-1.5px); }
+  50% { transform: rotate(5deg) translateY(0.5px); }
+  75% { transform: rotate(-3deg) translateY(-1px); }
+  100% { transform: rotate(0deg) translateY(0); }
+}
+
+@keyframes td-shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+
+/* blank ivory that rocks and shimmers */
+.tavern-dice .td-die--rolling {
+  color: transparent;
+  background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
+  background-size: 200% 100%;
+  animation: td-tumble 0.4s ease-in-out infinite, td-shimmer 0.9s linear infinite;
+}
+
+.tavern-dice .td-die--rolling:nth-child(2n) {
+  animation-duration: 0.33s, 0.9s;
+  animation-direction: reverse, normal;
+}
+
+.tavern-dice .td-die--rolling:nth-child(3n) {
+  animation-duration: 0.47s, 0.9s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tavern-dice .td-die--rolling {
+    animation: none;
+  }
+}
+
+/* ===== Tavern skin: design values ============================================================ */
+
+.td-skin {
+  --td-wood-0: #1b130d;
+  --td-wood-1: #251a12;
+  --td-wood-2: #33251a;
+  --td-wood-3: #4f3b29;
+  --td-line: rgba(201, 164, 106, 0.22);
+  --td-line-strong: rgba(201, 164, 106, 0.5);
+  --td-brass: #c9a46a;
+  --td-brass-light: #e8cc96;
+  --td-ink: #2a1e15;
+  --td-text: #eee3cc;
+  --td-text-muted: #a8977a;
+  --td-felt-light: #34503f;
+  --td-felt: #253b2f;
+  --td-felt-dark: #172720;
+  --td-good: #9fc78c;
+  --td-bad: #e3937c;
+  --td-secret: #b9a5da;
+  --td-radius-s: 6px;
+  --td-radius-m: 10px;
+  --td-radius-l: 14px;
+  --td-space-1: 4px;
+  --td-space-2: 8px;
+  --td-space-3: 12px;
+  --td-space-4: 16px;
+  --td-font-title: "Modesto Condensed", "Amiri", Georgia, serif;
+  --td-font-body: "Signika", "Segoe UI", system-ui, sans-serif;
+  --td-die-size: 3.3rem;
+  --td-wood: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 9px),
+             repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 27px),
+             linear-gradient(180deg, #2e2218, #1d150f);
+  --td-gold: linear-gradient(180deg, #d6b983, #b79a64);
+  --td-raised: linear-gradient(180deg, #5b4531, #47352a);
+
+  color: var(--td-text);
+  font-family: var(--td-font-body);
+}
+
+/* The window itself: wood frame, brass title, our own header buttons */
+.application.td-skin {
+  border: 1px solid var(--td-line-strong);
+  border-radius: var(--td-radius-l);
+  background: var(--td-wood);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.application.td-skin .window-header {
+  padding: var(--td-space-2) var(--td-space-4);
+  border-bottom: 1px solid var(--td-line);
+  background: transparent;
+  color: var(--td-brass-light);
+}
+
+.application.td-skin .window-title {
+  font-family: var(--td-font-title);
+  font-size: 1.4rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--td-brass-light);
+}
+
+.application.td-skin .window-header .window-icon {
+  color: var(--td-brass);
+}
+
+.application.td-skin .window-header .header-control {
+  border: none;
+  background: none;
+  color: var(--td-text-muted);
+  box-shadow: none;
+}
+
+.application.td-skin .window-header .header-control:hover {
+  color: var(--td-brass-light);
+}
+
+.application.td-skin .td-header-rules {
+  width: auto;
+  padding: 0 var(--td-space-2);
+  font-size: 0.85rem;
+}
+
+.application.td-skin .window-content {
+  padding: var(--td-space-3);
+  background: transparent;
+  color: var(--td-text);
+}
+
+/* ===== Shared pieces of the skin ============================================================= */
+
+.td-skin .td-caps {
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--td-brass);
+}
+
+.td-skin .td-muted {
+  font-size: 0.8rem;
+  color: var(--td-text-muted);
+}
+
+.td-skin .td-panel {
+  border: 1px solid var(--td-line);
+  border-radius: var(--td-radius-m);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.td-skin .td-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--td-space-1);
+  font-weight: 600;
+  color: var(--td-text);
+}
+
+.td-skin .td-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.6rem;
+  height: 2.6rem;
+  overflow: hidden;
+  border: 1.5px solid var(--td-brass);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6a5038, #3a2a1d);
+  color: var(--td-brass-light);
+  font-family: var(--td-font-title);
+  font-size: 1.3rem;
+}
+
+.td-skin .td-avatar img {
+  width: 100%;
+  height: 100%;
+  border: none;
+  object-fit: cover;
+}
+
+/* Buttons: our own, not the theme's */
+.td-skin .td-btn,
+.application.td-skin .form-footer button,
+.application.td-skin .dialog-buttons button {
+  appearance: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: auto;
+  height: auto;
+  min-height: 2.3rem;
+  margin: 0;
+  padding: var(--td-space-2) var(--td-space-3);
+  border: 1px solid var(--td-line-strong);
+  border-radius: var(--td-radius-s);
+  background: linear-gradient(180deg, var(--td-wood-2), var(--td-wood-1));
+  color: var(--td-text);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.2;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 4px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.td-skin .td-btn:hover:not(:disabled),
+.application.td-skin .form-footer button:hover,
+.application.td-skin .dialog-buttons button:hover {
+  border-color: var(--td-brass);
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-btn:focus-visible {
+  outline: 2px solid var(--td-brass-light);
+  outline-offset: 2px;
+}
+
+.td-skin .td-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.td-skin .td-btn i {
+  margin: 0;
+}
+
+.td-skin .td-btn--big {
+  flex: 1 1 0;
+  min-height: 3.4rem;
+  background: var(--td-raised);
+  font-size: 1rem;
+}
+
+.td-skin .td-btn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--td-space-2);
+  font-weight: 600;
+}
+
+.td-skin .td-btn-sub {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+/* The main action: gold */
+.td-skin .td-btn--primary,
+.application.td-skin .form-footer button[data-action="ok"],
+.application.td-skin .form-footer button.default {
+  border-color: var(--td-brass-light);
+  background: var(--td-gold);
+  color: var(--td-ink);
+}
+
+.td-skin .td-btn--primary:hover:not(:disabled),
+.application.td-skin .form-footer button[data-action="ok"]:hover {
+  color: var(--td-ink);
+  filter: brightness(1.06);
+}
+
+/* Small round icon button (forfeit, hide the journal) */
+.td-skin .td-icon-btn {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--td-text-muted);
+  font-size: 0.7rem;
+  line-height: 1;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.td-skin .td-icon-btn:hover {
+  border-color: var(--td-line-strong);
+  color: var(--td-brass-light);
+}
+
+/* Form fields inside the skin (the "New game" dialog) */
+.td-skin input[type="text"],
+.td-skin input[type="number"],
+.td-skin select {
+  height: 2rem;
+  border: 1px solid var(--td-line-strong);
+  border-radius: var(--td-radius-s);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--td-text);
+  font: inherit;
+  box-shadow: none;
+}
+
+.td-skin select option,
+.td-skin select optgroup {
+  background: var(--td-wood-1);
+  color: var(--td-text);
+}
+
+.td-skin input:focus,
+.td-skin select:focus {
+  border-color: var(--td-brass-light);
+  outline: none;
+  box-shadow: 0 0 0 1px var(--td-brass-light);
+}
+
+.td-skin input[type="checkbox"] {
+  accent-color: var(--td-brass);
+}
+
+/* ===== Game window =========================================================================== */
+
+.td-skin .td-game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--td-space-3);
+}
+
+.td-skin .td-game--journal {
+  grid-template-columns: minmax(0, 1fr) 17rem;
+}
+
+.td-skin .td-board {
   display: flex;
   flex-direction: column;
-  gap: var(--td-gap);
+  gap: var(--td-space-3);
+  min-width: 0;
 }
 
-.tavern-dice .td-status {
-  margin: 0;
-  font-weight: bold;
+/* Scoreboard: players left and right of the pot */
+.td-skin .td-scoreboard {
+  display: flex;
+  align-items: stretch;
+  gap: var(--td-space-2);
+  padding: var(--td-space-2);
 }
 
-.tavern-dice .td-status-row {
+.td-skin .td-seat-chip {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--td-space-2);
+  min-width: 0;
+  padding: var(--td-space-1) var(--td-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--td-radius-s);
+}
+
+.td-skin .td-seat-chip--mirrored {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.td-skin .td-seat-chip--mirrored .td-name {
+  flex-direction: row-reverse;
+}
+
+.td-skin .td-seat-chip-text,
+.td-skin .td-seat-chip-score {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.td-skin .td-seat-chip-text {
+  flex: 1 1 auto;
+}
+
+.td-skin .td-seat-chip-text .td-name,
+.td-skin .td-seat-chip-text .td-muted,
+.td-skin .td-row-text .td-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-skin .td-seat-chip-score {
+  align-items: center;
+}
+
+.td-skin .td-score {
+  font-family: var(--td-font-title);
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--td-text);
+}
+
+.td-skin .td-seat-chip--current {
+  border-color: var(--td-line-strong);
+  background: rgba(201, 164, 106, 0.08);
+}
+
+.td-skin .td-seat-chip--current .td-avatar,
+.td-skin .td-row--current .td-avatar {
+  box-shadow: 0 0 0 2px rgba(232, 204, 150, 0.35), 0 0 12px rgba(232, 204, 150, 0.35);
+}
+
+.td-skin .td-seat-chip--winner .td-name,
+.td-skin .td-row--winner .td-name,
+.td-skin .td-name .fa-crown {
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-seat-chip--out,
+.td-skin .td-row--out {
+  opacity: 0.45;
+}
+
+/* Three or four players: each chip stacks (portrait, name, score) to fit */
+.td-skin .td-scoreboard--crowded .td-seat-chip,
+.td-skin .td-scoreboard--crowded .td-seat-chip--mirrored {
+  flex-direction: column;
+  text-align: center;
+}
+
+.td-skin .td-scoreboard--crowded .td-seat-chip-text {
+  align-items: center;
+  width: 100%;
+}
+
+.td-skin .td-scoreboard--crowded .td-score {
+  font-size: 1.3rem;
+}
+
+.td-skin .td-bank {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.5rem;
+  padding: var(--td-space-1) var(--td-space-3);
+  border: 1px solid var(--td-line-strong);
+  border-radius: var(--td-radius-s);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.td-skin .td-bank-value {
+  font-family: var(--td-font-title);
+  font-size: 1.4rem;
+  color: var(--td-brass-light);
+  white-space: nowrap;
+}
+
+/* One line above the table (poker): round, pot, goal */
+.td-skin .td-infobar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--td-gap);
+  gap: var(--td-space-3);
+  padding: var(--td-space-2) var(--td-space-4);
+  font-size: 0.9rem;
 }
 
-.tavern-dice .td-status-buttons {
-  display: inline-flex;
-  gap: 4px;
+.td-skin .td-infobar-pot {
+  font-family: var(--td-font-title);
+  font-size: 1.15rem;
+  color: var(--td-brass-light);
 }
 
-.tavern-dice .td-pot {
+/* The table: muted green felt in a brass frame, with a faint stitched border */
+.td-skin .td-table {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--td-space-3);
+  padding: var(--td-space-4);
+  border: 1px solid var(--td-line-strong);
+  border-radius: var(--td-radius-l);
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 5px),
+    radial-gradient(ellipse at 50% 30%, var(--td-felt-light) 0%, var(--td-felt) 50%, var(--td-felt-dark) 100%);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
+}
+
+.td-skin .td-table::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed rgba(201, 164, 106, 0.22);
+  border-radius: var(--td-radius-m);
+  pointer-events: none;
+}
+
+.td-skin .td-table-label {
+  text-align: center;
+}
+
+.td-skin .td-instruction {
   margin: 0;
+  text-align: center;
+  color: var(--td-text);
 }
+
+.td-skin .td-news {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--td-space-1) var(--td-space-2);
+  padding: 2px var(--td-space-3);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 0.85rem;
+}
+
+.td-skin .td-news--good { color: var(--td-good); }
+.td-skin .td-news--bad { color: var(--td-bad); }
+
+.td-skin .td-advice {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--td-good);
+}
+
+/* Dice on the table */
+.td-skin .td-dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--td-space-3);
+}
+
+.td-skin .td-dice--table {
+  min-height: calc(var(--td-die-size) + var(--td-space-2)); /* no jump while nothing is on the table */
+  padding-top: var(--td-space-2);
+}
+
+.td-skin .td-die--big {
+  border-color: #b49b70;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 3px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.td-skin .td-die--big:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.td-skin .td-die--selectable {
+  cursor: pointer;
+}
+
+.td-skin .td-die--selectable:hover {
+  transform: translateY(-2px);
+}
+
+/* Selected: a gold frame, with a mark in the corner — ✓ keep (Zonk) or ↻ reroll (poker) */
+.td-skin .td-die--selected {
+  box-shadow: 0 0 0 3px var(--td-brass), 0 0 14px rgba(232, 204, 150, 0.4), 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.td-skin .td-die-mark,
+.td-skin .td-die-advice {
+  position: absolute;
+  top: -9px;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  font-size: 0.6rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.td-skin .td-die-mark {
+  right: -9px;
+  background: var(--td-brass);
+  color: var(--td-ink);
+}
+
+/* Advice from reading the game: a small green mark, apart from the player's own selection */
+.td-skin .td-die-advice {
+  left: -9px;
+  background: var(--td-good);
+  color: var(--td-ink);
+}
+
+/* Combinations of the selection, and their points */
+.td-skin .td-combo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--td-space-2);
+  width: calc(100% - 2 * var(--td-space-3));
+  padding: var(--td-space-2) var(--td-space-3);
+  border: 1px solid var(--td-line);
+  border-radius: var(--td-radius-m);
+  background: rgba(8, 16, 12, 0.5);
+}
+
+.td-skin .td-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.td-skin .td-combo-plus {
+  color: var(--td-text-muted);
+}
+
+.td-skin .td-combo-total {
+  font-weight: 600;
+  color: var(--td-brass-light);
+}
+
+/* Kept this turn, and the turn's total */
+.td-skin .td-table-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--td-space-3);
+  width: calc(100% - 2 * var(--td-space-3));
+  padding-top: var(--td-space-3);
+  border-top: 1px dashed var(--td-line);
+}
+
+.td-skin .td-table-footer > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-space-1);
+}
+
+.td-skin .td-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-turn-total {
+  align-items: flex-end;
+}
+
+.td-skin .td-turn-total-value {
+  font-family: var(--td-font-title);
+  font-size: 1.9rem;
+  line-height: 1;
+  color: var(--td-brass-light);
+}
+
+/* Poker: one row per player — who, dice, hand */
+.td-skin .td-rows {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.td-skin .td-row {
+  --td-die-size: 2.6rem;
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 1.1fr) auto minmax(6.5rem, 1fr);
+  align-items: center;
+  gap: var(--td-space-3);
+  padding: var(--td-space-3) var(--td-space-2);
+  border-radius: var(--td-radius-m);
+}
+
+.td-skin .td-row + .td-row {
+  border-top: 1px dashed var(--td-line);
+}
+
+.td-skin .td-row--current {
+  background: rgba(201, 164, 106, 0.07);
+}
+
+.td-skin .td-row .td-dice {
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-row-who {
+  display: flex;
+  align-items: center;
+  gap: var(--td-space-2);
+  min-width: 0;
+}
+
+.td-skin .td-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.td-skin .td-row-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.td-skin .td-hand {
+  font-family: var(--td-font-title);
+  font-size: 1.25rem;
+  color: var(--td-brass-light);
+}
+
+/* Rounds won: small brass tokens */
+.td-skin .td-tokens {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.td-skin .td-token {
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1px solid var(--td-brass);
+  border-radius: 50%;
+}
+
+.td-skin .td-token--won {
+  background: radial-gradient(circle at 35% 35%, var(--td-brass-light), var(--td-brass));
+}
+
+.td-skin .td-selection-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--td-text);
+}
+
+/* Main actions and the abilities row */
+.td-skin .td-actions,
+.td-skin .td-abilities {
+  display: flex;
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-ability {
+  flex: 1 1 0;
+  flex-direction: row;
+  gap: var(--td-space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.td-skin .td-ability--active {
+  border-color: rgba(159, 199, 140, 0.6);
+  background: linear-gradient(180deg, #2d4234, #213228);
+  color: var(--td-good);
+}
+
+/* Used up or failed: still there (the row never jumps), just quieter */
+.td-skin .td-ability--used,
+.td-skin .td-ability--failed,
+.td-skin .td-ability--off {
+  color: var(--td-text-muted);
+}
+
+.td-skin .td-ability--active:disabled {
+  opacity: 1;
+}
+
+.td-skin .td-ability--on {
+  border-color: var(--td-brass);
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-ability-badge {
+  font-size: 0.7rem;
+}
+
+.td-skin .td-brand {
+  font-size: 0.6rem;
+  letter-spacing: 0.35em;
+  text-align: center;
+  opacity: 0.55;
+}
+
+/* Journal: a column on the right, as tall as the board; its timeline scrolls inside */
+.td-skin .td-journal {
+  position: relative;
+  min-height: 14rem;
+  border: 1px solid var(--td-line);
+  border-radius: var(--td-radius-m);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.td-skin .td-journal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.4rem;
+  padding: 0 var(--td-space-3);
+  border-bottom: 1px solid var(--td-line);
+}
+
+.td-skin .td-journal-title {
+  font-family: var(--td-font-title);
+  font-size: 1.15rem;
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-journal-scroll {
+  position: absolute;
+  inset: 2.4rem 0 0 0;
+  overflow-y: auto;
+  padding: var(--td-space-2) var(--td-space-3);
+  scrollbar-width: thin;
+  scrollbar-color: var(--td-line-strong) transparent;
+}
+
+.td-skin .td-journal-round + .td-journal-round {
+  margin-top: var(--td-space-3);
+}
+
+.td-skin .td-timeline {
+  margin: var(--td-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each entry: an icon on a thin vertical line, then the text, the dice and the points */
+.td-skin .td-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1rem 1fr;
+  gap: var(--td-space-2);
+  padding: var(--td-space-1) 0 var(--td-space-2);
+  font-size: 0.85rem;
+}
+
+.td-skin .td-entry:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 1.35rem;
+  bottom: 0;
+  left: 0.55rem;
+  border-left: 1px solid var(--td-line-strong);
+}
+
+.td-skin .td-entry-icon {
+  margin-top: 2px;
+  text-align: center;
+  color: var(--td-brass);
+}
+
+.td-skin .td-entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.td-skin .td-entry-dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.td-skin .td-entry-after {
+  font-weight: 600;
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-entry--good .td-entry-icon,
+.td-skin .td-entry--good .td-entry-after { color: var(--td-good); }
+.td-skin .td-entry--bad .td-entry-icon,
+.td-skin .td-entry--bad .td-entry-after { color: var(--td-bad); }
+.td-skin .td-entry--secret,
+.td-skin .td-entry--secret .td-entry-icon { color: var(--td-secret); }
+
+.td-skin .td-entry--new .td-entry-body {
+  border-radius: var(--td-radius-s);
+  background: rgba(201, 164, 106, 0.1);
+}
+
+/* ===== "New game" dialog: game menu, win conditions, players, stakes ========================== */
+
+.td-skin .td-newgame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-space-4);
+}
+
+.td-skin .td-newgame-head {
+  text-align: center;
+}
+
+.td-skin .td-newgame-title {
+  margin: 0;
+  border: none;
+  font-family: var(--td-font-title);
+  font-size: 1.6rem;
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-newgame-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-newgame-section .form-group > label,
+.td-skin .td-check {
+  color: var(--td-text);
+}
+
+.td-skin .td-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-newgame-hints p {
+  margin: 0 0 var(--td-space-1);
+}
+
+/* Game cards: the whole card is the choice (a hidden radio inside) */
+.td-skin .td-game-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--td-space-3);
+}
+
+.td-skin .td-game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--td-space-1);
+  padding: var(--td-space-2) var(--td-space-2) var(--td-space-3);
+  border: 1px solid var(--td-line);
+  border-radius: var(--td-radius-l);
+  background: rgba(0, 0, 0, 0.2);
+  text-align: center;
+  cursor: pointer;
+}
+
+.td-skin .td-game-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.td-skin .td-game-card:hover {
+  border-color: var(--td-line-strong);
+}
+
+.td-skin .td-game-card:has(input:checked) {
+  border-color: var(--td-brass);
+  box-shadow: 0 0 0 1px var(--td-brass), 0 0 16px rgba(232, 204, 150, 0.2);
+}
+
+.td-skin .td-game-card:has(input:focus-visible) {
+  outline: 2px solid var(--td-brass-light);
+  outline-offset: 2px;
+}
+
+.td-skin .td-game-card-title {
+  margin-top: var(--td-space-1);
+  font-family: var(--td-font-title);
+  font-size: 1.3rem;
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-game-card-facts {
+  width: 100%;
+  margin-top: var(--td-space-1);
+  padding-top: var(--td-space-2);
+  border-top: 1px solid var(--td-line);
+  font-size: 0.8rem;
+  color: var(--td-text);
+}
+
+.td-skin .td-game-card-rules {
+  position: absolute;
+  top: var(--td-space-3);
+  right: var(--td-space-3);
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--td-brass-light);
+}
+
+/* Covers: felt or wood, with a few dice — CSS only */
+.td-skin .td-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 6.5rem;
+  overflow: hidden;
+  border-radius: var(--td-radius-m);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+}
+
+.td-skin .td-cover--felt {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 5px),
+    radial-gradient(ellipse at 50% 40%, #3a5a44, var(--td-felt-dark));
+}
+
+.td-skin .td-cover--wood {
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(100deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 31px),
+    linear-gradient(180deg, #7a5a3c, #4b3423);
+}
+
+.td-skin .td-cover-die {
+  --td-die-size: 1.9rem;
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--td-turn, 0deg));
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12), 0 3px 5px rgba(0, 0, 0, 0.5);
+}
+
+/* Player cards: portrait, seat, search; NPC behaviour folds away */
+.td-skin .td-seat-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--td-space-2);
+}
+
+.td-skin .td-seat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--td-space-2);
+  padding: var(--td-space-2);
+  border: 1px solid var(--td-line);
+  border-radius: var(--td-radius-m);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.td-skin .td-seat-card--empty .td-avatar {
+  border-style: dashed;
+  color: var(--td-text-muted);
+  font-size: 1rem;
+}
+
+.td-skin .td-seat-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--td-space-1);
+  min-width: 0;
+}
+
+.td-skin .td-npc-details summary {
+  font-size: 0.8rem;
+  color: var(--td-text-muted);
+  cursor: pointer;
+}
+
+.td-skin .td-npc-details[open] summary {
+  margin-bottom: var(--td-space-1);
+  color: var(--td-brass-light);
+}
+
+.td-skin .td-npc-details .td-npc-style {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-space-1);
+}
+
+.td-skin .td-npc-details select {
+  width: 100%;
+}
+
+/* ===== Stake dialog, rules page ============================================================== */
 
 /* Stake dialog */
 .tavern-dice .td-bet-items {
@@ -99,335 +1222,8 @@
   opacity: 0.8;
 }
 
-/* Seats */
+/* ===== Character search in the "New game" dialog ============================================= */
 
-.tavern-dice .td-seat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--td-gap);
-  padding: var(--td-gap);
-  border: 1px solid var(--td-border-color);
-  border-radius: var(--td-radius);
-}
-
-.tavern-dice .td-seat--current,
-.tavern-dice .td-seat--winner {
-  border-color: var(--td-accent);
-}
-
-.tavern-dice .td-seat--current {
-  box-shadow: 0 0 0 1px var(--td-accent);
-}
-
-.tavern-dice .td-seat--out {
-  opacity: 0.6;
-}
-
-.tavern-dice .td-seat-name {
-  display: flex;
-  align-items: center;
-  gap: var(--td-gap);
-  font-weight: bold;
-}
-
-/* Small square icon button (forfeit) */
-.tavern-dice .td-icon-button {
-  flex: 0 0 auto;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
-  line-height: 1;
-  font-size: 0.75rem;
-}
-
-/* Dice */
-
-.tavern-dice .td-dice-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--td-gap);
-}
-
-.tavern-dice .td-die {
-  display: grid;
-  place-items: center;
-  flex: 0 0 var(--td-die-size);
-  width: var(--td-die-size);
-  height: var(--td-die-size);
-  padding: 0;
-  border: 1px solid var(--td-border-color);
-  border-radius: var(--td-radius);
-  background: var(--td-die-bg);
-  color: var(--td-die-color);
-  font-size: 1.25rem;
-  font-weight: bold;
-  line-height: 1;
-}
-
-.tavern-dice .td-die:disabled {
-  cursor: default;
-  opacity: 1;
-}
-
-.tavern-dice .td-die--selectable {
-  cursor: pointer;
-}
-
-.tavern-dice .td-die--selected {
-  outline: 3px solid var(--td-accent);
-  outline-offset: 1px;
-}
-
-/* Seat header: name and buttons on the left, score on the right */
-.tavern-dice .td-seat-header {
-  display: flex;
-  align-items: center;
-  gap: var(--td-gap);
-}
-
-.tavern-dice .td-seat-score {
-  margin-left: auto;
-  font-weight: bold;
-  white-space: nowrap;
-}
-
-/* Combinations set aside earlier this turn: a row under the dice, same chips as the selection */
-.tavern-dice .td-kept-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--td-gap);
-}
-
-.tavern-dice .td-combo--kept {
-  border-color: var(--td-border-color);
-  opacity: 0.85;
-}
-
-.tavern-dice .td-kept-total {
-  font-weight: bold;
-}
-
-.tavern-dice .td-die--mini {
-  --td-die-size: 1.1rem;
-  font-size: 0.7rem;
-  border-radius: calc(var(--td-radius) / 2);
-}
-
-/* Game window: the game on the left, its history by rounds on the right, split by a line */
-
-.tavern-dice .td-layout {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: var(--td-gap);
-}
-
-.tavern-dice .td-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--td-gap);
-  min-width: 0;
-}
-
-/* The column is as tall as the game next to it; its list scrolls inside */
-.tavern-dice .td-history {
-  --td-history-title: 1.5rem;
-  position: relative;
-  min-width: 0;
-  min-height: 12rem;
-  padding-left: var(--td-gap);
-  border-left: 1px solid var(--td-border-color);
-  font-size: 0.9em;
-}
-
-.tavern-dice .td-history-scroll {
-  position: absolute;
-  inset: var(--td-history-title) 0 0 var(--td-gap);
-  overflow-y: auto;
-}
-
-.tavern-dice .td-history-round + .td-history-round {
-  margin-top: var(--td-gap);
-}
-
-.tavern-dice .td-history-round-title {
-  font-size: 0.8em;
-  font-weight: bold;
-  opacity: 0.7;
-}
-
-/* What the latest request did, so a zonk or a lost round is hard to miss */
-.tavern-dice .td-recent-line--new {
-  background: color-mix(in srgb, var(--td-accent) 15%, transparent);
-}
-
-/* Seen only by the GM (a cheat attempt) */
-.tavern-dice .td-recent-line--secret {
-  font-style: italic;
-  opacity: 0.85;
-}
-
-/* Event lines: shared by the history column and the result on the chat card */
-
-.tavern-dice .td-recent {
-  padding: var(--td-gap);
-  border: 1px solid var(--td-border-color);
-  border-radius: var(--td-radius);
-  background: rgba(0, 0, 0, 0.05);
-}
-
-.tavern-dice .td-recent-title {
-  margin-bottom: 0.25rem;
-  font-size: 0.8em;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-
-.tavern-dice .td-recent-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--td-gap);
-  padding: 2px 0 2px var(--td-gap);
-  border-left: 3px solid transparent;
-}
-
-.tavern-dice .td-recent-line--good {
-  border-left-color: var(--td-good);
-  font-weight: bold;
-}
-
-.tavern-dice .td-recent-line--bad {
-  border-left-color: var(--td-bad);
-  color: var(--td-bad);
-  font-weight: bold;
-}
-
-.tavern-dice .td-recent-line--neutral {
-  border-left-color: var(--td-border-color);
-  font-weight: bold;
-}
-
-/* Dice and points of a line stay together; only the text before them may wrap */
-.tavern-dice .td-recent-tail {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  white-space: nowrap;
-}
-
-.tavern-dice .td-recent-tail .td-recent-after {
-  margin-left: 0.25rem;
-}
-
-.tavern-dice .td-recent-after {
-  font-weight: bold;
-}
-
-/* Combinations of the current selection: dice + points, one chip each */
-
-.tavern-dice .td-combos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--td-gap);
-}
-
-.tavern-dice .td-combo {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px var(--td-gap);
-  border: 1px solid var(--td-accent);
-  border-radius: var(--td-radius);
-}
-
-.tavern-dice .td-combo-points {
-  margin-left: 2px;
-  font-weight: bold;
-}
-
-/* Tumbling dice: blank faces that rock and shimmer until the result arrives */
-
-@keyframes td-tumble {
-  0% { transform: rotate(0deg) translateY(0); }
-  25% { transform: rotate(-7deg) translateY(-1.5px); }
-  50% { transform: rotate(5deg) translateY(0.5px); }
-  75% { transform: rotate(-3deg) translateY(-1px); }
-  100% { transform: rotate(0deg) translateY(0); }
-}
-
-@keyframes td-shimmer {
-  0% { background-position: 150% 0; }
-  100% { background-position: -50% 0; }
-}
-
-.tavern-dice .td-die--rolling {
-  color: transparent;
-  background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
-  background-size: 200% 100%;
-  animation: td-tumble 0.4s ease-in-out infinite, td-shimmer 0.9s linear infinite;
-}
-
-.tavern-dice .td-die--rolling:nth-child(2n) {
-  animation-duration: 0.33s, 0.9s;
-  animation-direction: reverse, normal;
-}
-
-.tavern-dice .td-die--rolling:nth-child(3n) {
-  animation-duration: 0.47s, 0.9s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tavern-dice .td-die--rolling {
-    animation: none;
-  }
-}
-
-/* Skills row (smaller than the main buttons) and the analysis hint */
-.tavern-dice .td-skills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--td-gap);
-}
-
-.tavern-dice .td-skills button {
-  flex: 0 1 auto;
-  font-size: 0.85em;
-}
-
-/* Advice from reading the game: an inner green ring and tint. The outline stays free for
-   .td-die--selected, so a hinted die still shows when the player picks it. */
-.tavern-dice .td-die--hint {
-  box-shadow: inset 0 0 0 3px var(--td-good);
-  background: color-mix(in srgb, var(--td-good) 18%, var(--td-die-bg));
-}
-
-.tavern-dice .td-hint--advice {
-  font-style: normal;
-}
-
-/* Buttons */
-
-.tavern-dice .td-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--td-gap);
-}
-
-.tavern-dice .td-controls button {
-  flex: 1 1 auto;
-}
-
-/* Text lists: game status lines */
-
-.tavern-dice .td-lines {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-
-/* Character search in the "New game" dialog */
 
 .tavern-dice .td-picker {
   position: relative;
@@ -492,7 +1288,71 @@
   font-size: 0.85em;
 }
 
-/* Chat card: compact scoreboard, latest move, folded history */
+/* ===== Chat card ============================================================================== */
+
+/* Event lines: the result on the chat card */
+
+.tavern-dice .td-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tavern-dice .td-recent {
+  padding: var(--td-gap);
+  border: 1px solid var(--td-border-color);
+  border-radius: var(--td-radius);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.tavern-dice .td-recent-title {
+  margin-bottom: 0.25rem;
+  font-size: 0.8em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.tavern-dice .td-recent-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--td-gap);
+  padding: 2px 0 2px var(--td-gap);
+  border-left: 3px solid transparent;
+}
+
+.tavern-dice .td-recent-line--good {
+  border-left-color: var(--td-good);
+  font-weight: bold;
+}
+
+.tavern-dice .td-recent-line--bad {
+  border-left-color: var(--td-bad);
+  color: var(--td-bad);
+  font-weight: bold;
+}
+
+.tavern-dice .td-recent-line--neutral {
+  border-left-color: var(--td-border-color);
+  font-weight: bold;
+}
+
+/* Dice and points of a line stay together; only the text before them may wrap */
+.tavern-dice .td-recent-tail {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.tavern-dice .td-recent-tail .td-recent-after {
+  margin-left: 0.25rem;
+}
+
+.tavern-dice .td-recent-after {
+  font-weight: bold;
+}
+
 
 .tavern-dice-card {
   display: flex;
@@ -519,6 +1379,3 @@
   opacity: 0.6;
   text-decoration: line-through;
 }
-
-
-

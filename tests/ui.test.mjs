@@ -49,7 +49,7 @@ test("zonk: every die of the last roll is clickable; the hint says if the select
   assert.ok(buttons.every(b => b.disabled), "a selection with a dead die can't be kept");
   assert.deepEqual(zonkGame.ui.selectable(s, 1), [], "not your turn");
   assert.equal(zonkGame.ui.preview(s, 0, [0]).key, "TAVERN.Zonk.Error.InvalidSelection");
-  assert.deepEqual(zonkGame.ui.preview(s, 0, [1]).data, { points: 100, total: 100 });
+  assert.deepEqual(zonkGame.ui.preview(s, 0, [1]).data, { points: 100, total: 100 }, "points of a scoring selection");
 });
 
 test("zonk: selection is shown split into combinations with their points", () => {
