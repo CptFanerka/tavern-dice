@@ -102,9 +102,7 @@
                     {{#if isWinner}}<i class="fas fa-crown"></i>{{/if}}
                     {{name}}
                   </span>
-                  <span class="td-tokens" data-tooltip="{{scoreText}} {{scoreOfText}}">
-                    {{#each tokens}}<span class="td-token {{#if won}}td-token--won{{/if}}"></span>{{/each}}
-                  </span>
+                  {{#if tokens}}<span class="td-tokens-wrap" data-tooltip="{{scoreText}} {{scoreOfText}}">{{{tokens}}}</span>{{/if}}
                   <span class="td-muted">{{status}}</span>
                 </div>
               </div>

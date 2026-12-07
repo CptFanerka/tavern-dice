@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.11
+
+- Fixed: poker round tokens came out in different sizes (squashed when the name column ran short of height,
+  in Chrome and Firefox alike). They are one small SVG now, every circle the same.
+- Journal: more room on the left; the icons and text sit further from the edge.
+
 ## 0.15.10
 
 - Calmer backgrounds: every module window is a soft brown gradient without the fine stripes. The felt keeps

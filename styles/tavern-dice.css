@@ -673,12 +673,12 @@
   border-color: var(--td-ink);
 }
 
-.td-skin .td-row--winner .td-token {
-  border-color: var(--td-ink);
+.td-skin .td-row--winner .td-tokens circle {
+  stroke: var(--td-ink);
 }
 
-.td-skin .td-row--winner .td-token--won {
-  background: var(--td-ink);
+.td-skin .td-row--winner .td-tokens .td-token-won {
+  fill: var(--td-ink);
 }
 
 /* "X wins" on the table: a gold plate (two classes: it is also .td-instruction, which is light text) */
@@ -1169,22 +1169,29 @@
 }
 
 /* Rounds won: small brass tokens */
-.td-skin .td-tokens {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.td-skin .td-token {
+/* Rounds won: brass tokens, drawn as one SVG (game-window.mjs) */
+.td-skin .td-tokens-wrap {
+  display: block;
   flex: none;
-  box-sizing: border-box;
-  width: 0.65rem;
-  height: 0.65rem;
-  border: 1px solid var(--td-brass);
-  border-radius: 50%;
+  line-height: 0;
 }
 
-.td-skin .td-token--won {
-  background: radial-gradient(circle at 35% 35%, var(--td-brass-light), var(--td-brass));
+.td-skin .td-tokens {
+  display: block;
+  overflow: visible;
+}
+
+.td-skin .td-tokens circle {
+  stroke: var(--td-brass);
+  stroke-width: 1.2;
+}
+
+.td-skin .td-tokens .td-token-empty {
+  fill: transparent;
+}
+
+.td-skin .td-tokens .td-token-won {
+  fill: var(--td-brass-light);
 }
 
 .td-skin .td-selection-note {
@@ -1281,7 +1288,7 @@
   position: absolute;
   inset: 2.4rem 0 0 0;
   overflow-y: auto;
-  padding: var(--td-space-2) var(--td-space-3);
+  padding: var(--td-space-2) var(--td-space-4);
   scrollbar-width: thin;
   scrollbar-color: var(--td-line-strong) transparent;
 }
@@ -1300,8 +1307,8 @@
 .td-skin .td-entry {
   position: relative;
   display: grid;
-  grid-template-columns: 1.1rem 1fr;
-  gap: var(--td-space-2);
+  grid-template-columns: 1.4rem 1fr;
+  gap: var(--td-space-3);
   padding: var(--td-space-1) 0 var(--td-space-2);
   font-size: 0.85rem;
 }
@@ -1311,7 +1318,7 @@
   position: absolute;
   top: 1.35rem;
   bottom: 0;
-  left: 0.55rem;
+  left: 0.7rem;
   border-left: 1px solid var(--td-line-strong);
 }
 
@@ -1347,6 +1354,8 @@
 .td-skin .td-entry--secret .td-entry-icon { color: var(--td-secret); }
 
 .td-skin .td-entry--new .td-entry-body {
+  margin-left: calc(-1 * var(--td-space-1));
+  padding-left: var(--td-space-1);
   border-radius: var(--td-radius-s);
   background: rgba(201, 164, 106, 0.1);
 }

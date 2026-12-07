@@ -188,7 +188,7 @@ export class GameWindow extends HandlebarsApplicationMixin(ApplicationV2) {
           return {
             ...seat,
             dice: diceOf(index),
-            tokens: Array.from({ length: seat.scoreOf ?? 0 }, (_, i) => ({ won: i < (seat.scoreValue ?? 0) })),
+            tokens: tokensSvg(seat.scoreValue ?? 0, seat.scoreOf ?? 0),
             // "You · Rerolling": who you are goes with the status, so a long name keeps its room.
             status: [seat.isMine ? game.i18n.localize("TAVERN.Ui.You") : "", panel?.status ? t(panel.status) : ""]
               .filter(Boolean).join(" · "),
@@ -622,6 +622,21 @@ function dieButtonHtml({ slot, face, clickable = false, selected = false, hinted
 
 function miniDieHtml(face) {
   return dieView(face).html;
+}
+
+/**
+ * Rounds won as brass tokens: one SVG, so every circle is the same size whatever the layout does
+ * around it (separate elements got squashed when the name column ran short of height).
+ */
+function tokensSvg(won, of) {
+  const count = Math.max(0, Math.min(Number(of) || 0, 20));
+  if (count === 0) return "";
+  const size = 12;
+  const step = 15;
+  const circles = Array.from({ length: count }, (_, i) =>
+    `<circle cx="${i * step + size / 2}" cy="${size / 2}" r="${size / 2 - 1}" class="${i < won ? "td-token-won" : "td-token-empty"}"/>`).join("");
+  const width = (count - 1) * step + size;
+  return `<svg class="td-tokens" width="${width}" height="${size}" viewBox="0 0 ${width} ${size}" aria-hidden="true">${circles}</svg>`;
 }
 
 function initialOf(name) {
