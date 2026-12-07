@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.7
+
+- **The game window adapts to its width** (container queries, so it follows the window, not the screen):
+  dice shrink with the board; button rows wrap instead of running off the edge; with no room for the journal
+  next to the board it goes under it; on a narrow board scoreboard chips stack, poker rows put the dice under
+  the name and hand, and the pot gets a line of its own; a long window title shrinks and stays on one line.
+- Fixed: "X wins" was light text on the gold plate.
+
 ## 0.15.6
 
 - Release build: also runs when a `v…` tag is pushed (the release is created if missing), and by hand

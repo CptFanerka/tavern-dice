@@ -207,6 +207,7 @@
    Foundry's theme variables are set to ours inside the window, so whatever Foundry draws in it
    (labels, hints, form fields of a dialog) is readable on the dark wood in any theme. */
 .application.td-skin {
+  container: td-app / inline-size;
   --color-text-primary: var(--td-text);
   --color-text-secondary: var(--td-text-muted);
   --color-text-subtle: var(--td-text-muted);
@@ -235,8 +236,11 @@
 }
 
 .application.td-skin .window-title {
+  overflow: hidden;
   font-family: var(--td-font-title);
-  font-size: 1.4rem;
+  font-size: clamp(1rem, 3.6cqi, 1.4rem); /* a narrow window gets a smaller title, on one line */
+  text-overflow: ellipsis;
+  white-space: nowrap;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--td-brass-light);
@@ -265,6 +269,7 @@
 }
 
 .application.td-skin .window-content {
+  container: td-window / inline-size; /* the layout follows the window's width, whatever the screen */
   padding: var(--td-space-3);
   background: transparent;
   color: var(--td-text);
@@ -386,7 +391,7 @@
 }
 
 .td-skin .td-btn--big {
-  flex: 1 1 0;
+  flex: 1 1 11rem;
   min-height: 3.4rem;
   background: var(--td-raised);
   font-size: 1rem;
@@ -569,6 +574,7 @@
 }
 
 .td-skin .td-board {
+  container: td-board / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--td-space-3);
@@ -687,8 +693,8 @@
   background: var(--td-ink);
 }
 
-/* "X wins" on the table: a gold plate */
-.td-skin .td-winner-banner {
+/* "X wins" on the table: a gold plate (two classes: it is also .td-instruction, which is light text) */
+.td-skin .td-instruction.td-winner-banner {
   padding: var(--td-space-2) var(--td-space-4);
   border: 1px solid var(--td-brass-light);
   border-radius: var(--td-radius-m);
@@ -875,6 +881,7 @@
 /* One line above the table (poker): round, pot, goal */
 .td-skin .td-infobar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--td-space-3);
@@ -962,6 +969,10 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--td-space-3);
+}
+
+.td-skin .td-table {
+  --td-die-size: clamp(2.2rem, 9cqi, 3.3rem); /* cqi: % of the board's width */
 }
 
 .td-skin .td-dice--table {
@@ -1122,7 +1133,7 @@
 }
 
 .td-skin .td-row {
-  --td-die-size: 2.6rem;
+  --td-die-size: clamp(1.9rem, 7cqi, 2.6rem);
   display: grid;
   grid-template-columns: minmax(8.5rem, 1.1fr) auto minmax(6.5rem, 1fr);
   align-items: center;
@@ -1140,7 +1151,8 @@
 }
 
 .td-skin .td-row .td-dice {
-  gap: var(--td-space-2);
+  flex-wrap: nowrap;
+  gap: clamp(3px, 1.2cqi, var(--td-space-2));
 }
 
 .td-skin .td-row-who {
@@ -1199,11 +1211,12 @@
 .td-skin .td-actions,
 .td-skin .td-abilities {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--td-space-2);
 }
 
 .td-skin .td-ability {
-  flex: 1 1 0;
+  flex: 1 1 8rem;
   flex-direction: row;
   gap: var(--td-space-2);
   min-width: 0;
@@ -1229,7 +1242,7 @@
 
 /* Give up: always there for your own seat, set apart by a muted red */
 .td-skin .td-ability--danger {
-  flex: 0 0 auto;
+  flex: 1 1 6rem;
   color: var(--td-bad);
 }
 
@@ -1350,6 +1363,87 @@
 .td-skin .td-entry--new .td-entry-body {
   border-radius: var(--td-radius-s);
   background: rgba(201, 164, 106, 0.1);
+}
+
+/* ===== Narrow windows ========================================================================== */
+
+/* Not enough room for the journal next to the board: it goes under it */
+@container td-window (max-width: 720px) {
+  .td-skin .td-game--journal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .td-skin .td-journal {
+    height: 16rem;
+    min-height: 0;
+  }
+}
+
+/* A narrow board */
+@container td-board (max-width: 540px) {
+  /* Scoreboard chips stack: portrait, name, score */
+  .td-skin .td-seat-chip,
+  .td-skin .td-seat-chip--mirrored {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .td-skin .td-seat-chip-text {
+    align-items: center;
+    width: 100%;
+  }
+
+  .td-skin .td-score {
+    font-size: 1.3rem;
+  }
+
+  .td-skin .td-bank {
+    min-width: 0;
+    padding: var(--td-space-1) var(--td-space-2);
+  }
+
+  .td-skin .td-infobar {
+    justify-content: center;
+  }
+
+  .td-skin .td-table-footer {
+    flex-wrap: wrap;
+  }
+}
+
+/* Poker rows need about 520px for name, five dice and the hand side by side */
+@container td-board (max-width: 500px) {
+  /* Poker rows: who and the hand on top, the dice under them */
+  .td-skin .td-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "who hand" "dice dice";
+    row-gap: var(--td-space-2);
+  }
+
+  .td-skin .td-row-who { grid-area: who; }
+  .td-skin .td-row-hand { grid-area: hand; }
+
+  .td-skin .td-row .td-dice {
+    grid-area: dice;
+    justify-content: center;
+  }
+
+  .td-skin .td-row {
+    --td-die-size: clamp(1.9rem, 12cqi, 2.6rem);
+  }
+}
+
+/* Very narrow: the pot gets a line of its own above the players */
+@container td-board (max-width: 400px) {
+  .td-skin .td-scoreboard {
+    flex-wrap: wrap;
+  }
+
+  .td-skin .td-bank {
+    order: -1;
+    flex: 1 1 100%;
+    box-sizing: border-box;
+  }
 }
 
 /* ===== "New game" dialog: game menu, win conditions, players, stakes ========================== */

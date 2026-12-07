@@ -26,11 +26,6 @@ on:
 permissions:
   contents: write
 
-# A tag push and the release it leads to may both start a run: one build per tag at a time.
-concurrency:
-  group: release-${{ github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -48,29 +43,15 @@ jobs:
       - name: Tests
         run: node --test tests/*.test.mjs
 
+      # A tag push and the release it leads to may both run; the second one just overwrites the same files.
       - name: Version and links in module.json
-        run: |
-          VERSION="${TAG#v}"
-          REPO="https://github.com/${GITHUB_REPOSITORY}"
-          jq --arg version "$VERSION" \
-             --arg url "$REPO" \
-             --arg manifest "$REPO/releases/latest/download/module.json" \
-             --arg download "$REPO/releases/download/${TAG}/module.zip" \
-             '.version = $version
-              | .url = $url
-              | .manifest = $manifest
-              | .download = $download
-              | .readme = ($url + "#readme")
-              | .bugs = ($url + "/issues")
-              | .changelog = ($url + "/blob/main/CHANGELOG.md")' \
-             module.json > module.json.tmp
-          mv module.json.tmp module.json
-          cat module.json
+        run: node tools/release-files.mjs "$TAG" "$GITHUB_REPOSITORY" && cat dist/module.json
 
       - name: Build module.zip
         run: |
-          FILES="module.json scripts lang templates styles README.md README.ru.md CHANGELOG.md"
+          FILES="scripts lang templates styles README.md README.ru.md CHANGELOG.md"
           if [ -f LICENSE ]; then FILES="$FILES LICENSE"; fi
+          (cd dist && zip ../module.zip module.json)
           zip -r module.zip $FILES
 
       - name: Attach to the release
@@ -78,7 +59,7 @@ jobs:
         with:
           tag_name: ${{ env.TAG }}
           files: |
-            module.json
+            dist/module.json
             module.zip
           overwrite_files: true
           make_latest: true

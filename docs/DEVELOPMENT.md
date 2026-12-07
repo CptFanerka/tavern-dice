@@ -71,6 +71,15 @@ tests, version and links written into module.json, `module.zip` + `module.json` 
 the release is created if the tag has none. To rebuild the files of an existing release:
 Actions → Release → Run workflow, with its tag.
 
+If GitHub Actions is stuck (a run "Queued" for a long time), build the files by hand and upload them to the
+release (Edit release → drop the two files → Update release):
+
+```bash
+node tools/release-files.mjs v0.15.6 CptFanerka/tavern-dice
+rm -f module.zip && (cd dist && zip ../module.zip module.json) && zip -r module.zip scripts lang templates styles README.md README.ru.md CHANGELOG.md
+# upload dist/module.json and module.zip
+```
+
 ## Tests
 
 ```
