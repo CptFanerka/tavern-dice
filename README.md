@@ -91,7 +91,7 @@ Then enable **Tavern Dice** in your world (**Game Settings → Manage Modules**)
 
 ## License
 
-See [LICENSE](LICENSE).
+[MIT](LICENSE) © 2026 SnowKorshun, Nerka
 
 ## For developers
 

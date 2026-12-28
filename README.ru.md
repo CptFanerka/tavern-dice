@@ -93,4 +93,4 @@ https://github.com/CptFanerka/tavern-dice/releases/latest/download/module.json
 
 ## Лицензия
 
-См. [LICENSE](LICENSE).
+[MIT](LICENSE) © 2026 SnowKorshun, Nerka
